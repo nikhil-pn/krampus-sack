@@ -34,6 +34,16 @@ function eventText(ev: number, plan?: number) {
   }
 }
 const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+const BANTER = [
+  "Holly rummages elbow-deep in the sack…",
+  "Tinsel shakes a box next to his ear…",
+  "Grub swears he heard chains rattling…",
+  "The coprocessor is unwrapping gifts it cannot see…",
+  "Somewhere in there, Krampus is waiting…",
+  "Grub is counting his haul under the table…",
+  "Holly pretends she didn't just ring a bell…",
+  "Tinsel is very interested in your sack…",
+];
 
 export default function Game() {
   const [burner, setBurner] = useState<Burner | null>(null);
@@ -242,6 +252,7 @@ export default function Game() {
           <div className="wait" style={{ marginBottom: 16 }}>
             <div className="spinner" />
             <div>
+              <div className="small muted" style={{ marginBottom: 4, fontStyle: "italic" }}>{BANTER[Math.floor(secs / 5) % BANTER.length]}</div>
               <div><b>{phase === "filling" ? "Filling the sack" : phase === "sending" || phase === "peeking" ? `Round ${round + (phase === "sending" ? 1 : 0)}: hands in the sack` : "Opening the sack"}</b> <span className="muted small">{secs}s</span></div>
               <ul className="steps">
                 {phase === "filling" && <>
