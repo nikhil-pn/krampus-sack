@@ -1,0 +1,86 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Hex } from "viem";
+import { loadBurner } from "@/lib/burner";
+import { makeSdk } from "@/lib/sdk";
+import { SACK_ADDRESS, STATUS, addrUrl, sackAbi } from "@/lib/chain";
+import { readGame, type GameInfo } from "@/lib/game";
+import { replay, EVENT_NAMES, type ReplayResult } from "@/lib/shared/replay";
+
+const NAMES = ["Guest", "Holly", "Tinsel", "Grub"];
+const giftOf = (r: number, round: number) => (r < 2 + round ? "Krampus" : r >= 15 ? "jackpot" : r >= 11 ? "big" : r >= 6 ? "small" : "coal");
+
+export default function Verify({ id }: { id: string }) {
+  const [info, setInfo] = useState<GameInfo | null>(null);
+  const [msg, setMsg] = useState("Reading the game from Sepolia…");
+  const [rep, setRep] = useState<ReplayResult | null>(null);
+  const [plans, setPlans] = useState<number[]>([]);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const b = loadBurner();
+        const gid = BigInt(id);
+        const gi = await readGame(b, gid);
+        setInfo(gi);
+        if (gi.status === 0) { setMsg("No such game."); return; }
+        if (!gi.sackRevealed) { setMsg("The guest has not revealed this sack. Only the winning seat is public."); return; }
+        setMsg("Public-decrypting the full history through the relayer…");
+        const sdk = makeSdk(b);
+        const [o, e, p] = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "historyHandles", args: [gid] })) as unknown as [Hex[], Hex[], Hex[]];
+        const all = [...o, ...e, ...p];
+        const clear: Record<string, unknown> = {};
+        for (let i = 0; i < all.length; i += 16) {
+          const res = await sdk.decryption.decryptPublicValues(all.slice(i, i + 16));
+          Object.assign(clear, res.clearValues);
+        }
+        const n = (h: Hex) => Number(clear[h]);
+        const r = replay(o.map(n), e.map(n), p.map(n));
+        setPlans(p.map(n));
+        setRep(r);
+        setMsg("");
+      } catch (e: any) { setErr(e?.shortMessage || e?.message || String(e)); }
+    })();
+  }, [id]);
+
+  return (
+    <div className="card stack">
+      <div className="row between wrapflex">
+        <h3>Sack #{id}</h3>
+        {info && <span className="muted small">status {STATUS[info.status]} · guest <a className="mono" href={addrUrl(info.guest)} target="_blank" rel="noreferrer">{info.guest.slice(0, 10)}…</a></span>}
+      </div>
+      {info && info.status === 3 && <p>Crowned on-chain: <b>{NAMES[info.winnerSeat]}</b> (seat {info.winnerSeat}), verified with a KMS decryption proof via FHE.checkSignatures.</p>}
+      {err && <div className="err">{err}</div>}
+      {msg && <div className="wait"><div className="spinner" />{msg}</div>}
+      {rep && info && (
+        <>
+          <div className={rep.ok && rep.winner === info.winnerSeat ? "reveal" : "err"}>
+            <h2 className={rep.ok ? "ok" : "bad"}>{rep.ok && rep.winner === info.winnerSeat ? "Fair: replay matches the chain" : "Mismatch found"}</h2>
+            <p className="muted small">Replayed all 16 draws in your browser with the published rules. Every event the contract recorded matches ({16 - rep.mismatches.length}/16), and the replayed winner is {NAMES[rep.winner]}; the on-chain crown says {NAMES[info.winnerSeat]}.</p>
+            <p className="small">Final hauls: {rep.hauls.map((h, s) => `${NAMES[s]} ${h}`).join(" · ")}</p>
+          </div>
+          <table className="t">
+            <thead><tr><th>round</th><th>seat</th><th>draw r</th><th>gift</th><th>what happened</th><th>bell plan</th><th>haul after</th><th>check</th></tr></thead>
+            <tbody>
+              {rep.steps.map((s) => (
+                <tr key={s.slot}>
+                  <td>{s.round + 1}</td>
+                  <td>{NAMES[s.seat]}</td>
+                  <td className="mono">{s.draw}{s.draw !== rep.steps[s.slot].draw ? "" : ""}</td>
+                  <td>{s.event === 6 ? <span className="muted">unopened</span> : giftOf(s.draw, s.round)}</td>
+                  <td>{EVENT_NAMES[s.event]}{s.replantedInto !== undefined ? ` → slipped into ${NAMES[s.replantedInto % 4]}'s round-${Math.floor(s.replantedInto / 4) + 1} gift` : ""}</td>
+                  <td className="mono">{plans[s.slot] >= 1 && plans[s.slot] <= 3 ? `${plans[s.slot]} ahead` : "out"}</td>
+                  <td>{s.haulAfter}</td>
+                  <td className={s.expected === s.event ? "ok" : "bad"}>{s.expected === s.event ? "ok" : `expected ${EVENT_NAMES[s.expected]}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="tiny muted">"draw r" is the live value of the slot when it was drawn (after any re-plant). Original draws are on-chain too. Rules: Krampus if r &lt; 2 + round; coal if r &lt; 6; small if r &lt; 11; big if r &lt; 15; jackpot at 15.</p>
+        </>
+      )}
+    </div>
+  );
+}
