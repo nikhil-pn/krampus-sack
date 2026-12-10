@@ -10,6 +10,14 @@ It is built on FHEVM, runs on Sepolia, and pays prizes in confidential cUSDT (ER
 > **This project is not audited, endorsed or operated by Zama. Use at your own risk.**
 > It is a hackathon entry on testnet only, and the prizes are test tokens with no value.
 
+## For judges: 3 steps (about 4 minutes)
+
+1. Open https://krampus-sack.vercel.app and wait for "Your 20 moves are sealed and ready" (about 30 s, once). Then click **Fill a new sack**.
+2. Play 4 rounds: Reach or Stay, and pick an elf for your bell. Each round is one transaction plus a private decrypt.
+   Then click **Open the sack**: the winner is crowned on-chain with a KMS proof, and your cUSDT stocking is decrypted for you only.
+3. Click **Reveal and verify this sack**. The verify page decrypts the full history and replays it: "Fair: replay matches the chain".
+   A finished example is at [/verify/1](https://krampus-sack.vercel.app/verify/1).
+
 ---
 
 ## The game in 20 seconds
