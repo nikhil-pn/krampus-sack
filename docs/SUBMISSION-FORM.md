@@ -10,7 +10,7 @@ Deadline: **14 Dec 2026 23:59 AoE = Tue 15 Dec 17:29 IST**.
 | One-liner | A push-your-luck holiday gift game where the sack, the elves' moves and every haul stay encrypted on-chain. Only the winner is ever revealed. |
 | GitHub (contracts + frontend) | https://github.com/nikhil-pn/krampus-sack |
 | Live demo | https://krampus-sack.vercel.app (or https://krampus.exprmnts.fun once DNS is set) |
-| Contract (Sepolia) | 0x534E170c7ACbe555492Cb5e1eB9CF334bA576Ae6 |
+| Contract (Sepolia) | 0x3204575456Ec1bd0d6f8183632E9746B0B80F835 (source verified on Sourcify) |
 | Video (3 min, real person) | ⏳ X post link (preferred) or YouTube |
 | X thread / article | ⏳ link (draft in `docs/X-THREAD.md`) |
 | Team | ⏳ owner fills in: name, email, wallet, GitHub `nikhil-pn`, role "builder" |
@@ -27,23 +27,27 @@ You and three elves take turns drawing from a sack of 16 wrapped gifts over 4 ro
   pull Krampus while holding your one bell, he is slipped back into the path of the elf you named. That write is an
   oblivious `FHE.select` over the next slots, so nobody can tell that a bell rang, let alone where.
 - The three elves play by the same rules inside FHE, in the same transaction. Each has a hidden random stop threshold,
-  so not even the deployer can see their hands.
+  and they gang up on the leader: the contract takes an encrypted argmax of all hauls and the elves aim Krampus at the
+  leader's next draw. A guest who is quietly ahead is the target and can't see it coming.
 
 When the sack is empty:
 - an encrypted argmax finds the biggest haul;
 - only the winning seat is made publicly decryptable, then crowned on-chain with `FHE.checkSignatures`;
-- the guest's haul is paid as a confidential cUSDT transfer (ERC-7984).
+- the guest's haul is paid as a confidential cUSDT transfer (ERC-7984), tripled if the guest won; the ×3/×1 is selected
+  under FHE from the encrypted winner, so the amount never leaks.
 
 Losing seats leak nothing.
 
-Why it needs FHE: if the sack were public you would know where Krampus is. If the bell were public you would know
-who is being targeted. If the hauls were public, the right moment to stop would be obvious.
+Why it needs FHE (the adversary is the player and anyone reading the chain): if the sack were public you would know where
+Krampus is. If the hauls and elf thresholds were public, you would know when you are the elves' target and exactly when
+to stop. If the re-plant were public, the target would dodge.
 
 Fairness:
 - on-chain FHE randomness with power-of-two bounds (no modulo bias);
 - a KMS-verified winner;
-- an opt-in "reveal the sack" step. Its verify page public-decrypts every draw, move and bell plan and replays the
-  game in the browser: all 16 events must match the chain.
+- an opt-in "reveal the sack" step. Its verify page public-decrypts every draw, move and bell plan, plus the elves'
+  thresholds and the final hauls, and replays the game in the browser, re-deriving every elf move: all 16 events, every
+  elf plan and all 4 hauls must match the chain.
 
 UX:
 - no wallet popups: a burner wallet with a gas drip, and a decrypt permit signed silently;
@@ -51,7 +55,7 @@ UX:
   is a single transaction plus a ~5 s private decrypt;
 - a "your eyes only" vs "what the chain sees" panel throughout.
 
-Tested with 6 mock-mode tests (including randomized replay checks) and full games on Sepolia from both the CLI and the browser.
+Tested with 14 mock-mode tests (replay tamper checks, win/loss payouts, daily cap, ACL, randomized replays) and full games on Sepolia from both the CLI and the browser.
 
 This project is not audited, endorsed or operated by Zama. Use at your own risk.
 

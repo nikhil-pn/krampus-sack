@@ -4,7 +4,7 @@
 It is built on FHEVM, runs on Sepolia, and pays prizes in confidential cUSDT (ERC-7984).
 
 **Play:** https://krampus-sack.vercel.app — you need no wallet; a burner and test gas are set up for you.
-**Contract:** [`0x534E170c7ACbe555492Cb5e1eB9CF334bA576Ae6`](https://sepolia.etherscan.io/address/0x534E170c7ACbe555492Cb5e1eB9CF334bA576Ae6) (Sepolia)
+**Contract:** [`0x3204575456Ec1bd0d6f8183632E9746B0B80F835`](https://sepolia.etherscan.io/address/0x3204575456Ec1bd0d6f8183632E9746B0B80F835) (Sepolia, v3) · source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x3204575456Ec1bd0d6f8183632E9746B0B80F835) (exact match)
 **Verify a game:** https://krampus-sack.vercel.app/verify/1
 
 > **This project is not audited, endorsed or operated by Zama. Use at your own risk.**
@@ -30,20 +30,27 @@ Every on-chain mystery box is already open: anyone can read the contract storage
 - **Krampus** hides in the sack, and his odds rise from 2/16 in round 1 to 5/16 in round 4.
   - If you pull him without a bell, he takes your whole haul.
   - Everyone starts with **one bell**. If you pull Krampus while holding it, he goes back into the sack, into the path of the elf you named.
+- **The elves gang up on the leader.** After your draw each round, the contract takes an encrypted argmax of all four hauls,
+  and every elf that rings its bell aims Krampus at the leader's next draw. If you are quietly ahead, that means you,
+  and you can't see it coming: you never see the elves' hauls.
 - When the sack is empty, the contract finds the biggest haul under encryption and reveals **only the winning seat**.
-  Your haul is paid to you as **confidential cUSDT**.
+  Your haul is paid to you as **confidential cUSDT, tripled if you won**. The ×3 or ×1 is picked under FHE from the
+  encrypted winner, so the amount is never in the clear.
 
 Gift values are: coal 0, small gift +2, big gift +5, jackpot +15.
 
 ## Why it has to be encrypted
 
-The judging question is "would the game break if this were public?". Here it breaks three ways:
+The judging question is "would the game break if this were public?". The adversary here is **the player** (and anyone
+reading the chain), not the elves: the elves are FHE code, so hiding things from them is not the point. Hiding things
+from *you* is:
 
-| If this were public… | …the game is over | How it stays private |
+| If this were public… | …the game breaks | How it stays private |
 |---|---|---|
-| the sack | anyone reads storage and knows where Krampus is | 16 `euint8` ciphertexts; the contract computes on them blind |
-| the bell / re-plant | everyone sees who you targeted, and dodges | an **oblivious write**: every candidate slot is rewritten with `FHE.select`, and only the chosen one becomes Krampus. Nobody can tell whether a bell rang, or where |
-| reach / stay and the hauls | the moment to stop becomes obvious, so there is no tension | reach/stay is an encrypted input (every seat *looks* like it reached); hauls are `euint8`; the elves decide with `FHE.lt(haul, threshold)` against their own hidden random threshold |
+| the sack | you read storage, see where Krampus is, and only reach when it is safe | 16 `euint8` ciphertexts from `FHE.randEuint8`; the contract computes on them blind |
+| the elves' hauls and stop thresholds | you would know exactly when the elves stop, who leads, and when you are the elves' Krampus target, so the stay decision becomes arithmetic | hauls are `euint8`; each elf stops at its own hidden random threshold (`FHE.lt(haul, threshold)`); the leader is an encrypted argmax; you get only a private "which elf leads" whisper |
+| where a re-planted Krampus went | the targeted seat simply stays and dodges him | an **oblivious write**: every candidate slot is rewritten with `FHE.select`, and only the chosen one becomes Krampus. Nobody can tell whether a bell rang, or where |
+| your stays and your payout | spectators read your strategy and your winnings | reach/stay is an encrypted input (every seat *looks* like it reached); the payout multiplier (×3 win / ×1 loss) is chosen under FHE and paid as an ERC-7984 transfer |
 
 Losing leaks nothing. Only the winning seat is made publicly decryptable. Your own haul, your bell and your draws can be
 decrypted by your key alone, through the ACL (`FHE.allow(h, guest)`).
@@ -55,10 +62,13 @@ decrypted by your key alone, through the ACL (`FHE.allow(h, guest)`).
 - **Winner:** `openSack` computes an encrypted argmax and calls `FHE.makePubliclyDecryptable` on it.
   Anyone can then fetch the KMS proof and call `crown`, which verifies it on-chain with `FHE.checkSignatures`.
   `crown` runs once per game, as replay protection.
-- **Full replay (opt-in):** after a game, the guest can call `revealSack`. It makes every original draw, every slot's event
-  and every bell plan publicly decryptable. The [verify page](https://krampus-sack.vercel.app/verify/1) decrypts them
-  through the public relayer and replays the game in the browser using the same rules
-  (`contracts/shared/replay.ts`). Every recorded event must match, and the replayed winner must equal the crowned one.
+- **Full replay (opt-in):** after a game, the guest can call `revealSack`. It makes every original draw, every slot's event,
+  every bell plan, **the elves' hidden thresholds and all four final hauls** publicly decryptable. The verify page decrypts
+  them through the public relayer and replays the game in the browser using the same rules (`contracts/shared/replay.ts`):
+  - every elf reach/stay is **re-derived** from its threshold (not read from the events it is checking),
+  - every elf bell plan must follow the aim-at-the-leader rule,
+  - every recorded event must match, the replayed hauls must equal the contract's hauls,
+  - and the replayed winner must equal the crowned one.
 - **No house peeking:** the elves are not an off-chain bot. Their moves are computed inside FHE in the same transaction, so even the deployer cannot see their hands.
 
 ## How it is built
@@ -68,7 +78,7 @@ contracts/   Hardhat, @fhevm/solidity 0.11.1, OpenZeppelin confidential-contract
   contracts/KrampusSack.sol      the game
   contracts/mocks/…              ERC-7984 test token (local tests only)
   shared/replay.ts               clear-text rules replay (tests + verify page)
-  test/KrampusSack.ts            mock-mode tests (6)
+  test/KrampusSack.ts            mock-mode tests (14)
   scripts/deploy.ts              deploy + fund the cUSDT prize treasury
   scripts/smoke.ts               full game on Sepolia with a timed proof log
 web/         Next.js 16 + @zama-fhe/sdk 3.9.2 + viem
@@ -87,7 +97,8 @@ web/         Next.js 16 + @zama-fhe/sdk 3.9.2 + viem
 - the haul update,
 - the oblivious re-plant into up to 3 slots ahead.
 
-It then computes the elf whisper. That is roughly 150 FHE operations, and it stays under the
+Between the guest and the elves it computes the encrypted leader, and each elf's bell plan is derived from it under FHE
+(`d = (leader + 4 − seat) mod 4`). It then computes the elf whisper. That is roughly 150 FHE operations, and it stays under the
 per-transaction HCU limits (20M total, 5M depth). It measures ~9.1M gas on Sepolia (the FHE work is HCU, not gas), at
 about 0.002 gwei. A full game takes 7 transactions: fill, 4 rounds, open, crown.
 
@@ -108,10 +119,10 @@ This was verified on Sepolia (`web/scripts/probe-game.mjs`).
 |---|---|---|---|
 | sack slots, original draws | ✓ | – | only after the guest's `revealSack` |
 | guest haul, bell, stay flag, own slot events | ✓ | ✓ | only after `revealSack` (events) |
-| elf hauls, thresholds, elf moves | ✓ | – | only after `revealSack` (events, plans) |
+| elf hauls, thresholds, elf moves | ✓ | – | only after `revealSack` (events, plans, thresholds, final hauls) |
 | elf whisper (which elf leads) | ✓ | ✓ | – |
 | winning seat | ✓ | – | ✓ after `openSack` |
-| payout amount (cUSDT) | token | ✓ | – |
+| payout amount (cUSDT, ×3 if won) | token | ✓ | – |
 
 ### UX
 
@@ -161,8 +172,8 @@ DRIP_PRIVATE_KEY=0x… NEXT_PUBLIC_SACK_ADDRESS=0x… npm run dev   # http://loc
 ## Honest notes
 
 - The other three seats are elves (on-chain FHE bots), not people.
-  They have hidden temperaments: each stops at a random encrypted threshold of 6–13, and re-plants at a random depth.
-- `revealSack` is opt-in and also publishes the guest's bell plans for that game. If it is never called, only the winning seat is public.
+  They have hidden temperaments: each stops at a random encrypted threshold of 6–13. They all aim Krampus at the current leader.
+- `revealSack` is opt-in and also publishes the guest's bell plans and final haul for that game. If it is never called, only the winning seat is public.
 - Payouts come from a treasury of test cUSDT held by the contract. They are capped at 10 paid games per address per day.
   If the treasury ran dry, ERC-7984 would transfer an encrypted 0 rather than revert. The treasury was funded with 1,000,000 test cUSDT.
 - The burner key sits in `localStorage`; treat it as a testnet toy wallet.
@@ -175,7 +186,7 @@ DRIP_PRIVATE_KEY=0x… NEXT_PUBLIC_SACK_ADDRESS=0x… npm run dev   # http://loc
 | Confidentiality design | sack, stays, re-plants, hauls and elf moves all encrypted; oblivious re-plant; winner-only reveal; ACL table above |
 | Fairness | on-chain `FHE.randEuint8`, published odds, KMS-verified crown, opt-in full replay with a [verify page](https://krampus-sack.vercel.app/verify/1) |
 | Functionality | live on Sepolia; full games played from the CLI and the browser (proof table above) |
-| Code quality | 6 mock tests incl. randomized replay checks; a shared rules replay used by the tests and the UI |
+| Code quality | 14 mock tests: pure replay tamper checks, win/loss payouts, daily cap, ACL/privacy, randomized replays with elf re-derivation; a shared rules replay used by the tests and the UI; source verified on Sourcify |
 
 ## License
 

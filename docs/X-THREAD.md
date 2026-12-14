@@ -17,22 +17,23 @@ You and 3 elves reach into 16 wrapped gifts over 4 rounds.
 Krampus hides in the sack, and his odds rise every round (2/16 → 5/16).
 Stay by the fire to bank your haul.
 Pull him with your one bell and you slip him into an elf's path. Nobody sees where.
+And the elves gang up on whoever leads. Maybe you. You can't see their scores.
 
 3/
-Why it needs FHE: the game breaks 3 ways if the state is public.
+Why it needs FHE: the game breaks if the state is public.
 • a public sack shows where Krampus is
-• a public bell shows who you targeted
-• public hauls make the stopping point obvious
-Here all three are ciphertexts the contract computes on blind.
+• public hauls show when you're the elves' target and exactly when to stop
+• a public re-plant lets the target dodge
+Here all of it is ciphertext the contract computes on blind.
 
 4/
 The elves aren't a server bot: they decide inside FHE in the same transaction, so not even the deployer sees their hands.
 At the end, an encrypted argmax reveals ONLY the winning seat (KMS proof checked on-chain).
-Your haul is paid in confidential cUSDT (ERC-7984).
+Your haul is paid in confidential cUSDT (ERC-7984), ×3 if you win. The multiplier is picked under FHE, so nobody sees the amount.
 
 5/
 Fair and checkable: every gift is FHE.randEuint8(16) against published odds.
-After a game you can publish the full history, and the verify page replays it in your browser: 16/16 events must match the chain.
+After a game you can publish the full history, and the verify page replays it in your browser, re-deriving every elf move from their revealed thresholds. Everything must match the chain.
 
 6/
 No wallet popups: a burner + gas drip, and all 20 possible moves are encrypted in ONE shuffled proof up front, so each round is a single tx.

@@ -7,11 +7,12 @@ Body:
 Hi all! This is my Season 5 entry.
 
 **Play:** https://krampus-sack.vercel.app (no wallet needed) · **Code:** https://github.com/nikhil-pn/krampus-sack ·
-**Contract:** 0x534E170c7ACbe555492Cb5e1eB9CF334bA576Ae6 (Sepolia)
+**Contract:** 0x3204575456Ec1bd0d6f8183632E9746B0B80F835 (Sepolia)
 
 **The game.** You and three elves draw from a sack of 16 wrapped gifts over 4 rounds. Krampus is hidden in the sack,
 and his odds rise each round. Each round you choose to reach or to stay by the fire, which banks your haul. You also
-hold one bell: if you pull Krampus while you have it, he is re-planted into the path of the elf you named.
+hold one bell: if you pull Krampus while you have it, he is re-planted into the path of the elf you named. The elves gang up on the
+leader: they aim Krampus at whoever leads, computed as an encrypted argmax, so a hidden lead makes you a target.
 
 **What stays encrypted:**
 - the sack itself (`FHE.randEuint8(16)` per slot);
@@ -21,7 +22,7 @@ hold one bell: if you pull Krampus while you have it, he is re-planted into the 
 - the elves' choices.
 
 At the end an encrypted argmax runs, and only the winning seat is made publicly decryptable and verified with
-`FHE.checkSignatures`. The guest's haul is paid as a confidential cUSDT (ERC-7984) transfer.
+`FHE.checkSignatures`. The guest's haul is paid as a confidential cUSDT (ERC-7984) transfer, ×3 if they won (selected under FHE).
 
 **Things that may be useful to other builders:**
 - One round, meaning 4 seats with ~150 FHE ops, fits in a single transaction (~9.1M gas) under the HCU limits.
