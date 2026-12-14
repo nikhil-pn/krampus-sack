@@ -4,6 +4,8 @@ import { FhevmType } from "@fhevm/hardhat-plugin";
 import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import { replay, EV, SLOTS } from "../shared/replay";
 
+const UNIT = 1_000_000n;
+
 type Ctx = { sack: any; token: any; sackAddr: string; tokenAddr: string };
 
 async function deploy(): Promise<Ctx> {
@@ -28,6 +30,79 @@ async function newGame(ctx: Ctx, who: HardhatEthersSigner): Promise<bigint> {
   await (await ctx.sack.connect(who).newGame()).wait();
   return ctx.sack.lastGameOf(who.address);
 }
+
+async function publicClear(handles: string[]): Promise<number[]> {
+  const out: number[] = [];
+  for (let i = 0; i < handles.length; i += 16) {
+    const chunk = handles.slice(i, i + 16);
+    const res = await fhevm.publicDecrypt(chunk);
+    for (const h of chunk) out.push(Number(res.clearValues[h]));
+  }
+  return out;
+}
+
+/// Open + crown + reveal, then replay with the elves' revealed thresholds and the final hauls.
+async function finishAndReplay(ctx: Ctx, who: HardhatEthersSigner, id: bigint) {
+  await (await ctx.sack.connect(who).openSack(id)).wait();
+  const pub = await fhevm.publicDecrypt([await ctx.sack.winnerHandle(id)]);
+  const seat = Number(Object.values(pub.clearValues)[0]);
+  await (await ctx.sack.crown(id, seat, pub.decryptionProof)).wait();
+  await (await ctx.sack.connect(who).revealSack(id)).wait();
+  const [o, e, p] = await ctx.sack.historyHandles(id);
+  const [th, hl] = await ctx.sack.seatHandles(id);
+  const clear = await publicClear([...o, ...e, ...p, th[1], th[2], th[3], ...hl]);
+  const thresholds = [0, ...clear.slice(48, 51)];
+  const hauls = clear.slice(51, 55);
+  const rep = replay(clear.slice(0, SLOTS), clear.slice(SLOTS, 2 * SLOTS), clear.slice(2 * SLOTS, 48), thresholds, hauls);
+  return { seat, rep, thresholds, hauls };
+}
+
+describe("replay (pure)", () => {
+  // a sack with no Krampus and all small gifts: r = 6 everywhere
+  const calm = Array(SLOTS).fill(6);
+  const allSmall = Array(SLOTS).fill(EV.SMALL);
+  const noPlans = Array(SLOTS).fill(4);
+
+  it("accepts an honest history and derives the winner", () => {
+    const r = replay(calm, allSmall, noPlans, [0, 99, 99, 99], [8, 8, 8, 8]);
+    expect(r.ok).to.equal(true);
+    expect(r.hauls).to.deep.equal([8, 8, 8, 8]);
+    expect(r.winner).to.equal(0); // ties go to the guest
+  });
+
+  it("flags a tampered event and a tampered final haul", () => {
+    const ev = allSmall.slice();
+    ev[5] = EV.BIG;
+    expect(replay(calm, ev, noPlans).mismatches).to.deep.equal([5]);
+    const bad = replay(calm, allSmall, noPlans, [0, 99, 99, 99], [8, 8, 9, 8]);
+    expect(bad.ok).to.equal(false);
+    expect(bad.haulMismatches).to.deep.equal([2]);
+  });
+
+  it("derives elf stays from thresholds: an elf that 'reached' past its threshold is caught", () => {
+    // elf 1 has threshold 4: after two small gifts (haul 4) it must stay in rounds 3 and 4
+    const honest = allSmall.slice();
+    honest[2 * 4 + 1] = EV.STAYED;
+    honest[3 * 4 + 1] = EV.STAYED;
+    expect(replay(calm, honest, noPlans, [0, 4, 99, 99]).ok).to.equal(true);
+    expect(replay(calm, allSmall, noPlans, [0, 4, 99, 99]).mismatches).to.deep.equal([9, 13]);
+  });
+
+  it("the bell re-plants Krampus into the named slot; plan 4 throws him out", () => {
+    const sack = calm.slice();
+    sack[0] = 0; // guest draws Krampus in round 1
+    const ev = allSmall.slice();
+    ev[0] = EV.KRAMPUS_SLIPPED;
+    const plans = noPlans.slice();
+    plans[0] = 2; // into elf 2's slot (slot 2)
+    ev[2] = EV.KRAMPUS_SLIPPED; // elf 2 still has its bell, so it slips him on too
+    plans[2] = 4; // ...out of the sack
+    const r = replay(sack, ev, plans);
+    expect(r.ok, JSON.stringify(r.mismatches)).to.equal(true);
+    expect(r.steps[0].replantedInto).to.equal(2);
+    expect(r.steps[2].replantedInto).to.equal(undefined);
+  });
+});
 
 describe("KrampusSack", function () {
   let ctx: Ctx;
@@ -65,23 +140,20 @@ describe("KrampusSack", function () {
     expect(info.winnerSeat).to.equal(BigInt(winnerSeat));
     expect(await ctx.sack.crowns(alice.address)).to.equal(winnerSeat === 0 ? 1n : 0n);
 
-    // payout: the guest's haul, in cUSDT, readable only by the guest
+    // payout: the guest's haul in cUSDT, tripled if the guest won, readable only by the guest
     const balH = await ctx.token.confidentialBalanceOf(alice.address);
     const bal = await fhevm.userDecryptEuint(FhevmType.euint64, balH, ctx.tokenAddr, alice);
-    expect(bal).to.equal(BigInt(haul) * 1_000_000n);
+    expect(bal).to.equal(BigInt(haul) * UNIT * (winnerSeat === 0 ? 3n : 1n));
 
-    // optional full reveal + replay check
+    // optional full reveal + replay check, elves included
     await (await ctx.sack.connect(alice).revealSack(id)).wait();
     const [origin, events, plans] = await ctx.sack.historyHandles(id);
-    const all = [...origin, ...events, ...plans];
-    const clear: number[] = [];
-    for (let i = 0; i < all.length; i += 16) {
-      const chunk = all.slice(i, i + 16);
-      const res = await fhevm.publicDecrypt(chunk);
-      for (const h of chunk) clear.push(Number(res.clearValues[h]));
-    }
-    const rep = replay(clear.slice(0, 16), clear.slice(16, 32), clear.slice(32, 48));
+    const [th, hl] = await ctx.sack.seatHandles(id);
+    const clear = await publicClear([...origin, ...events, ...plans, th[1], th[2], th[3], ...hl]);
+    const rep = replay(clear.slice(0, 16), clear.slice(16, 32), clear.slice(32, 48), [0, ...clear.slice(48, 51)], clear.slice(51, 55));
     expect(rep.mismatches).to.deep.equal([]);
+    expect(rep.haulMismatches).to.deep.equal([]);
+    expect(rep.elvesChecked).to.equal(true);
     expect(rep.hauls[0]).to.equal(haul);
     expect(rep.winner).to.equal(winnerSeat);
   });
@@ -134,27 +206,63 @@ describe("KrampusSack", function () {
     await expect(ctx.sack.connect(alice).revealSack(id)).to.be.revertedWithCustomError(ctx.sack, "WrongStatus"); // crown first
   });
 
-  it("replays many games consistently (randomized stays and plans)", async function () {
+  it("replays many games consistently, elves included; each payout is haul × 3 on a win, × 1 on a loss", async function () {
     this.timeout(600_000);
-    for (let g = 0; g < 4; g++) {
+    let paidSoFar = 0n;
+    const seen = new Set<string>();
+    for (let g = 0; g < 6; g++) {
       const id = await newGame(ctx, alice);
-      const stayAt = g; // stay from round g on (g=0: never reach... g=3: stay in last round)
-      for (let r = 0; r < 4; r++) await play(ctx, alice, id, r < stayAt || g === 0 ? r < stayAt : false, 1 + ((g + r) % 3));
-      await (await ctx.sack.connect(alice).openSack(id)).wait();
-      const pub = await fhevm.publicDecrypt([await ctx.sack.winnerHandle(id)]);
-      const seat = Number(Object.values(pub.clearValues)[0]);
-      await (await ctx.sack.crown(id, seat, pub.decryptionProof)).wait();
-      await (await ctx.sack.connect(alice).revealSack(id)).wait();
-      const [o, e, p] = await ctx.sack.historyHandles(id);
-      const all = [...o, ...e, ...p];
-      const clear: number[] = [];
-      for (let i = 0; i < all.length; i += 16) {
-        const res = await fhevm.publicDecrypt(all.slice(i, i + 16));
-        for (const h of all.slice(i, i + 16)) clear.push(Number(res.clearValues[h]));
-      }
-      const rep = replay(clear.slice(0, SLOTS), clear.slice(SLOTS, 2 * SLOTS), clear.slice(2 * SLOTS));
-      expect(rep.mismatches, `game ${g}`).to.deep.equal([]);
+      for (let r = 0; r < 4; r++) await play(ctx, alice, id, r < g, 1 + ((g + r) % 4)); // g=0 stays at once, g≥4 always reaches
+      const { seat, rep, thresholds } = await finishAndReplay(ctx, alice, id);
+      expect(rep.ok, `game ${g}: ${JSON.stringify(rep)}`).to.equal(true);
       expect(rep.winner).to.equal(seat);
+      for (const t of thresholds.slice(1)) expect(t).to.be.within(6, 13);
+      const bal = await fhevm.userDecryptEuint(FhevmType.euint64, await ctx.token.confidentialBalanceOf(alice.address), ctx.tokenAddr, alice);
+      expect(bal - paidSoFar, `game ${g}`).to.equal(BigInt(rep.hauls[0]) * UNIT * (seat === 0 ? 3n : 1n));
+      paidSoFar = bal;
+      seen.add(seat === 0 ? "win" : "loss");
     }
+    expect(seen.size).to.be.greaterThan(0);
+  });
+
+  it("thresholds and final hauls stay private until the guest reveals", async () => {
+    const id = await newGame(ctx, alice);
+    for (let r = 0; r < 4; r++) await play(ctx, alice, id, true, 1);
+    await (await ctx.sack.connect(alice).openSack(id)).wait();
+    const [th, hl] = await ctx.sack.seatHandles(id);
+    for (const h of [th[1], hl[2]]) {
+      let denied = false;
+      try { await fhevm.publicDecrypt([h]); } catch { denied = true; }
+      expect(denied).to.equal(true);
+    }
+    // and the guest cannot user-decrypt an elf's threshold either
+    let denied = false;
+    try { await dec8(ctx, alice, th[1]); } catch { denied = true; }
+    expect(denied).to.equal(true);
+  });
+
+  it("caps paid games at 10 per guest per day; the 11th game still plays but pays nothing", async function () {
+    this.timeout(600_000);
+    let last = 0n;
+    for (let g = 0; g < 11; g++) {
+      const id = await newGame(ctx, alice);
+      for (let r = 0; r < 4; r++) await play(ctx, alice, id, false, 4); // stay at once: haul 4, cheap and deterministic
+      const tx = await (await ctx.sack.connect(alice).openSack(id)).wait();
+      const ev = tx.logs.map((l: any) => { try { return ctx.sack.interface.parseLog(l); } catch { return null; } }).find((x: any) => x?.name === "SackOpened");
+      expect(ev.args.paid, `game ${g}`).to.equal(g < 10);
+      const bal = await fhevm.userDecryptEuint(FhevmType.euint64, await ctx.token.confidentialBalanceOf(alice.address), ctx.tokenAddr, alice);
+      if (g === 10) expect(bal).to.equal(last);
+      last = bal;
+    }
+  });
+
+  it("a different guest's games and payouts are independent", async () => {
+    const a = await newGame(ctx, alice);
+    const b = await newGame(ctx, bob);
+    expect(a).to.not.equal(b);
+    await play(ctx, bob, b, false, 4);
+    await expect(play(ctx, alice, b, true, 1)).to.be.revertedWithCustomError(ctx.sack, "NotYourGame");
+    const [haulH] = await ctx.sack.guestHandles(b);
+    expect(await dec8(ctx, bob, haulH)).to.equal(1);
   });
 });
