@@ -173,7 +173,7 @@ export default function Game() {
     setErr(""); setPhase("opening"); setWaitStart(Date.now()); setStep(0);
     try {
       const hash = await G.openSack(burner, id);
-      addTx(id, { label: "Open the sack", hash, note: "Encrypted argmax over 4 hauls. Only the winning seat is made publicly decryptable. Your haul is paid as a confidential cUSDT transfer." });
+      addTx(id, { label: "Open the sack", hash, note: "Encrypted argmax over 4 hauls. Only the winning seat is made publicly decryptable. Your haul is paid as a confidential cUSDT transfer, ×3 if you won (picked under encryption)." });
       setInfo(await G.readGame(burner, id));
       await onCrown(true);
     } catch (e) { fail(e, "choose"); }
@@ -264,7 +264,7 @@ export default function Game() {
                   <li className={step > 0 ? "now" : ""}>Peek at your gift: user-decrypt, only your key can read it</li>
                 </>}
                 {(phase === "opening" || phase === "crowning") && <>
-                  <li className={step > 0 ? "done" : "now"}>Encrypted argmax over the hauls, confidential cUSDT payout</li>
+                  <li className={step > 0 ? "done" : "now"}>Encrypted argmax over the hauls, confidential cUSDT payout (×3 if you won)</li>
                   <li className={step > 1 ? "done" : step > 0 ? "now" : ""}>Public-decrypt the winning seat, verify the KMS proof on-chain</li>
                 </>}
               </ul>
@@ -309,7 +309,7 @@ export default function Game() {
                 </div>
               ))}
             </div>
-            {leader > 0 && <p className="tiny muted" style={{ marginTop: 6 }}>Elf whisper: an encrypted argmax of the elves' hauls that only your key can read. {NAMES[leader]} is leading.</p>}
+            {leader > 0 && <p className="tiny muted" style={{ marginTop: 6 }}>Elf whisper: an encrypted argmax of the elves' hauls that only your key can read. {NAMES[leader]} is leading the elves. The elves aim Krampus at whoever leads the whole table, and that can be you.</p>}
           </>
         )}
 
@@ -349,7 +349,7 @@ export default function Game() {
         {phase === "choose" && info && info.round >= 4 && (
           <div className="reveal" style={{ marginTop: 16 }}>
             <h2>The sack is empty</h2>
-            <p className="muted">Open it: the contract finds the biggest haul under encryption and reveals only the winning seat. Your haul ({view?.haul ?? "?"}) is paid privately in cUSDT.</p>
+            <p className="muted">Open it: the contract finds the biggest haul under encryption and reveals only the winning seat. Your haul ({view?.haul ?? "?"}) is paid privately in cUSDT: ×3 if you won, as is if you didn't.</p>
             <button className="btn big" onClick={onOpen}>Open the sack</button>
           </div>
         )}

@@ -24,8 +24,8 @@ export default function Home() {
         <h2>How to play</h2>
         <div className="cols">
           <div className="card"><Gift size={36} /><h3>Reach or stay</h3><p className="muted small">Four rounds. Each round you and the three elves (Holly, Tinsel, Grub) each take one gift, in seat order. Staying is permanent: you keep your haul and get +1 a round by the fire. Your choice is encrypted, so every seat looks like it reached.</p></div>
-          <div className="card"><Bell size={36} /><h3>Ring the bell</h3><p className="muted small">Everyone starts with one bell. Pull Krampus while holding it and he goes back into the sack, into the path of the elf you named. Pull him without a bell and he takes your whole haul. The elves play by the same rules, inside FHE.</p></div>
-          <div className="card"><Fire size={36} /><h3>Biggest haul wins</h3><p className="muted small">When the sack is empty, the contract finds the biggest haul without decrypting anything and reveals only the winning seat. Your haul is paid to you as confidential cUSDT. Gifts: coal 0 · small 2 · big 5 · jackpot 15.</p></div>
+          <div className="card"><Bell size={36} /><h3>Ring the bell</h3><p className="muted small">Everyone starts with one bell. Pull Krampus while holding it and he goes back into the sack, into the path of the elf you named. Pull him without a bell and he takes your whole haul. The elves ring theirs too, and they aim Krampus at whoever is leading, which can be you. They read the encrypted hauls; you can't.</p></div>
+          <div className="card"><Fire size={36} /><h3>Biggest haul wins</h3><p className="muted small">When the sack is empty, the contract finds the biggest haul without decrypting anything and reveals only the winning seat. Your haul is paid to you as confidential cUSDT, <b>tripled if you win</b> (the multiplier is picked under encryption). Gifts: coal 0 · small 2 · big 5 · jackpot 15.</p></div>
         </div>
         <div className="card" style={{ marginTop: 16 }}>
           <h3>Published odds (per gift, drawn on-chain with FHE.randEuint8(16))</h3>
@@ -46,16 +46,16 @@ export default function Home() {
       <section className="section" id="why">
         <h2>Why it has to be encrypted</h2>
         <div className="cols">
-          <div className="card"><h3>A public sack is no game</h3><p className="muted small">If gifts sat on-chain in the clear, anyone could read the storage and know exactly where Krampus is. Here the sack is 16 FHE ciphertexts the contract computes on without ever seeing.</p></div>
-          <div className="card"><h3>A public bell is no ambush</h3><p className="muted small">The re-plant is an oblivious write: every candidate slot is rewritten, only the chosen one becomes Krampus. Nobody can tell whether a bell rang, let alone where he went.</p></div>
-          <div className="card"><h3>Public hauls end the tension</h3><p className="muted small">If everyone could see the scores, the time to stop would be obvious. Hauls stay encrypted, the elves decide under FHE, and losing seats are never revealed.</p></div>
+          <div className="card"><h3>A public sack is no game</h3><p className="muted small">The adversary is you, the player, and anyone watching the chain. If gifts sat in storage in the clear, you would read where Krampus is and only reach when it is safe. Here the sack is 16 FHE ciphertexts the contract computes on without ever seeing.</p></div>
+          <div className="card"><h3>Hidden hauls make you a target</h3><p className="muted small">The elves gang up on the leader: they read the encrypted hauls and aim Krampus at the leader's next draw. You never see their hauls or their stop thresholds, so you can't tell when you are the target or when to stay. Public scores would make the stop decision trivial.</p></div>
+          <div className="card"><h3>A public bell is no ambush</h3><p className="muted small">The re-plant is an oblivious write: every candidate slot is rewritten, only the chosen one becomes Krampus. Nobody can tell whether a bell rang or where he went, and your payout amount (×1 or ×3) is never in the clear.</p></div>
         </div>
         <div className="card" style={{ marginTop: 16 }}>
           <h3>Fair, and you can check it</h3>
           <p className="muted small">
             Gifts and elf temperaments come from on-chain FHE randomness against the odds above. The winner is revealed
             with a KMS decryption proof that the contract verifies with FHE.checkSignatures. After a game you can choose
-            to publish the full history (every draw, every move and bell plan) and replay it in your browser on the{" "}
+            to publish the full history (every draw, every move and bell plan, the elves' hidden thresholds and the final hauls) and replay it in your browser, re-deriving every elf decision, on the{" "}
             <a href="/verify">verify page</a>.
           </p>
         </div>

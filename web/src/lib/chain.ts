@@ -1,7 +1,7 @@
 import { defineChain, parseAbi } from "viem";
 import { sepolia as viemSepolia } from "viem/chains";
 
-export const SACK_ADDRESS = (process.env.NEXT_PUBLIC_SACK_ADDRESS || "0x534E170c7ACbe555492Cb5e1eB9CF334bA576Ae6") as `0x${string}`;
+export const SACK_ADDRESS = (process.env.NEXT_PUBLIC_SACK_ADDRESS || "0x3204575456Ec1bd0d6f8183632E9746B0B80F835") as `0x${string}`;
 export const CUSDT_ADDRESS = "0x4E7B06D78965594eB5EF5414c357ca21E1554491" as const;
 export const RPC_URL = process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
 export const EXPLORER = "https://sepolia.etherscan.io";
@@ -22,6 +22,7 @@ export const sackAbi = parseAbi([
   "function guestHandles(uint256 id) view returns (bytes32 haul, bytes32 bell, bytes32 active, bytes32 whisper, bytes32[4] myEvents)",
   "function winnerHandle(uint256 id) view returns (bytes32)",
   "function historyHandles(uint256 id) view returns (bytes32[16] origin, bytes32[16] events, bytes32[16] plans)",
+  "function seatHandles(uint256 id) view returns (bytes32[4] threshold, bytes32[4] haul)",
   "event GameStarted(uint256 indexed id, address indexed guest)",
   "event Crowned(uint256 indexed id, address indexed guest, uint8 winnerSeat)",
 ]);
