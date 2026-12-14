@@ -17,9 +17,20 @@ export function tierOf(r: number): number {
 }
 
 export type ReplayStep = { slot: number; round: number; seat: number; draw: number; event: number; expected: number; haulAfter: number; replantedInto?: number };
-export type ReplayResult = { ok: boolean; steps: ReplayStep[]; hauls: number[]; winner: number; mismatches: number[] };
+export type ReplayResult = {
+  ok: boolean;
+  steps: ReplayStep[];
+  hauls: number[];
+  winner: number;
+  mismatches: number[];
+  elvesChecked: boolean; // elf moves were re-derived from their revealed thresholds
+  haulMismatches: number[]; // seats whose replayed haul differs from the revealed final haul
+};
 
-export function replay(origin: number[], events: number[], plans: number[]): ReplayResult {
+/// `thresholds` (seats 1..3) and `finalHauls` are optional: when given, every elf's reach/stay is
+/// re-derived from its hidden threshold instead of being read from the events, and the replayed
+/// hauls must equal the hauls the contract held.
+export function replay(origin: number[], events: number[], plans: number[], thresholds?: number[], finalHauls?: number[]): ReplayResult {
   const slots = origin.slice();
   const haul = [0, 0, 0, 0];
   const active = [true, true, true, true];
@@ -30,8 +41,10 @@ export function replay(origin: number[], events: number[], plans: number[]): Rep
     for (let seat = 0; seat < SEATS; seat++) {
       const p = round * SEATS + seat;
       const r = slots[p];
-      // A seat that stayed shows EV.STAYED; stays are permanent, so "reach" is read from the event.
-      const act = active[seat] && events[p] !== EV.STAYED;
+      // The guest's reach is their own choice, read from the event (a stay shows EV.STAYED and is
+      // permanent). An elf reaches while its haul is below its threshold, when that is known.
+      const reach = seat > 0 && thresholds ? haul[seat] < thresholds[seat] : events[p] !== EV.STAYED;
+      const act = active[seat] && reach;
       active[seat] = act;
       const isK = r < 2 + round;
       let expected: number;
@@ -62,5 +75,6 @@ export function replay(origin: number[], events: number[], plans: number[]): Rep
   }
   let winner = 0;
   for (let s = 1; s < SEATS; s++) if (haul[s] > haul[winner]) winner = s;
-  return { ok: mismatches.length === 0, steps, hauls: haul, winner, mismatches };
+  const haulMismatches = finalHauls ? haul.map((h, s) => (h === finalHauls[s] ? -1 : s)).filter((s) => s >= 0) : [];
+  return { ok: mismatches.length === 0 && haulMismatches.length === 0, steps, hauls: haul, winner, mismatches, elvesChecked: !!thresholds, haulMismatches };
 }

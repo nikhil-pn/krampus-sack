@@ -18,7 +18,8 @@ import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984
 ///     into the sack in front of the elf you named.
 /// The three elves play the same rules inside FHE, so even the house cannot see their choices.
 /// When the sack is empty, an encrypted argmax picks the biggest haul. Only the winning seat
-/// is made public. The guest's haul is paid as a confidential cUSDT (ERC-7984) transfer.
+/// is made public. The guest's haul is paid as a confidential cUSDT (ERC-7984) transfer, tripled
+/// if the guest won: the multiplier is chosen under encryption, so the amount never leaks.
 contract KrampusSack is ZamaEthereumConfig {
     // ---------------------------------------------------------------- constants
 
@@ -50,6 +51,8 @@ contract KrampusSack is ZamaEthereumConfig {
 
     uint64 public constant UNIT = 1e6; // cUSDT has 6 decimals
     uint8 public constant PAID_GAMES_PER_DAY = 10;
+    /// @notice Winning the sack triples the guest's payout; losing pays the haul as is.
+    uint64 public constant WIN_MULTIPLIER = 3;
 
     enum Status {
         None,
@@ -278,12 +281,15 @@ contract KrampusSack is ZamaEthereumConfig {
         g.winner = winner;
         g.status = Status.Opened;
 
-        // confidential payout: haul × 1 cUSDT, capped at PAID_GAMES_PER_DAY games per guest per day
+        // confidential payout: haul × 1 cUSDT, × WIN_MULTIPLIER if the guest won. The multiplier
+        // is selected under FHE from the encrypted winner, so the amount is never in the clear.
+        // Capped at PAID_GAMES_PER_DAY games per guest per day.
         uint256 day = block.timestamp / 1 days;
         bool paid = paidGamesOn[msg.sender][day] < PAID_GAMES_PER_DAY;
         if (paid) {
             paidGamesOn[msg.sender][day] += 1;
-            euint64 amount = FHE.mul(FHE.asEuint64(g.haul[0]), UNIT);
+            euint64 rate = FHE.select(FHE.eq(winner, uint8(0)), FHE.asEuint64(UNIT * WIN_MULTIPLIER), FHE.asEuint64(UNIT));
+            euint64 amount = FHE.mul(FHE.asEuint64(g.haul[0]), rate);
             FHE.allowThis(amount);
             FHE.allowTransient(amount, address(token));
             token.confidentialTransfer(msg.sender, amount);
@@ -309,8 +315,9 @@ contract KrampusSack is ZamaEthereumConfig {
     }
 
     /// @notice Optional, guest only, after the game: make the whole sack history publicly
-    /// decryptable (original draws, every event, every bell plan) so anyone can replay it
-    /// and check it was fair. Off by default: a loss leaks nothing unless the guest says so.
+    /// decryptable (original draws, every event, every bell plan, the elves' hidden stop
+    /// thresholds and the final hauls) so anyone can replay it and check every seat's move,
+    /// the elves' included. Off by default: a loss leaks nothing unless the guest says so.
     function revealSack(uint256 id) external {
         Game storage g = _games[id];
         if (g.guest != msg.sender) revert NotYourGame();
@@ -321,6 +328,10 @@ contract KrampusSack is ZamaEthereumConfig {
             FHE.makePubliclyDecryptable(g.origin[i]);
             FHE.makePubliclyDecryptable(g.events[i]);
             FHE.makePubliclyDecryptable(g.plans[i]);
+        }
+        for (uint256 s = 0; s < SEATS; s++) {
+            FHE.makePubliclyDecryptable(g.haul[s]);
+            if (s > 0) FHE.makePubliclyDecryptable(g.threshold[s]);
         }
         emit SackRevealed(id, msg.sender);
     }
@@ -357,5 +368,11 @@ contract KrampusSack is ZamaEthereumConfig {
     ) external view returns (euint8[16] memory origin, euint8[16] memory events, euint8[16] memory plans) {
         Game storage g = _games[id];
         return (g.origin, g.events, g.plans);
+    }
+
+    /// @notice Elf stop thresholds (seat 0 is unused) and final hauls, decryptable only after revealSack.
+    function seatHandles(uint256 id) external view returns (euint8[4] memory threshold, euint8[4] memory haul) {
+        Game storage g = _games[id];
+        return (g.threshold, g.haul);
     }
 }
