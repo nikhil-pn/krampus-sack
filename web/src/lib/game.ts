@@ -12,10 +12,21 @@ export type GuestView = { haul: number; bell: boolean; active: boolean; whisper:
 export async function ensureFunds(b: Burner): Promise<string> {
   const bal = await b.publicClient.getBalance({ address: b.account.address });
   if (bal >= 1_000_000_000_000_000n / 1000n) return formatEther(bal); // ≥ 0.001 ETH is plenty (a game ≈ 0.0001)
-  const r = await fetch("/api/drip", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: b.account.address }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `drip failed (${r.status})`);
-  if (j.hash) await b.publicClient.waitForTransactionReceipt({ hash: j.hash as Hex });
+  // Retry with backoff: the faucet can be busy (shared IP) or a serverless instance can be cold.
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch("/api/drip", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: b.account.address }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (r?.ok) {
+      if (j.hash) await b.publicClient.waitForTransactionReceipt({ hash: j.hash as Hex });
+      break;
+    }
+    // Someone else's drip may have landed meanwhile (another tab), so re-check the balance.
+    const now = await b.publicClient.getBalance({ address: b.account.address });
+    if (now >= 1_000_000_000_000_000n / 1000n) break;
+    if (attempt >= 5) throw new Error(j.error || `drip failed (${r?.status ?? "network"})`);
+    const wait = Math.min(Number(j.retryAfter) || 5 * (attempt + 1), 30);
+    await new Promise((res) => setTimeout(res, wait * 1000));
+  }
   return formatEther(await b.publicClient.getBalance({ address: b.account.address }));
 }
 
