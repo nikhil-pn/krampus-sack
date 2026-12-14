@@ -25,7 +25,15 @@ export type ReplayResult = {
   mismatches: number[];
   elvesChecked: boolean; // elf moves were re-derived from their revealed thresholds
   haulMismatches: number[]; // seats whose replayed haul differs from the revealed final haul
+  planMismatches: number[]; // elf slots whose bell plan breaks the aim-at-the-leader rule
 };
+
+/// argmax of hauls[from..3], ties to the earlier seat (mirrors KrampusSack._leader)
+export function leaderOf(hauls: number[], from: number): number {
+  let w = from;
+  for (let s = from + 1; s < SEATS; s++) if (hauls[s] > hauls[w]) w = s;
+  return w;
+}
 
 /// `thresholds` (seats 1..3) and `finalHauls` are optional: when given, every elf's reach/stay is
 /// re-derived from its hidden threshold instead of being read from the events, and the replayed
@@ -37,6 +45,8 @@ export function replay(origin: number[], events: number[], plans: number[], thre
   const bell = [true, true, true, true];
   const steps: ReplayStep[] = [];
   const mismatches: number[] = [];
+  const planMismatches: number[] = []; // elf bell plans that don't follow the aim-at-the-leader rule
+  let elfTarget = 0;
   for (let round = 0; round < ROUNDS; round++) {
     for (let seat = 0; seat < SEATS; seat++) {
       const p = round * SEATS + seat;
@@ -46,6 +56,11 @@ export function replay(origin: number[], events: number[], plans: number[], thre
       const reach = seat > 0 && thresholds ? haul[seat] < thresholds[seat] : events[p] !== EV.STAYED;
       const act = active[seat] && reach;
       active[seat] = act;
+      if (seat === 1) elfTarget = leaderOf(haul, 0); // elves aim at the leader after the guest's draw
+      if (seat > 0 && thresholds) {
+        const d = (elfTarget + SEATS - seat) % SEATS;
+        if (plans[p] !== (d === 0 ? 4 : d)) planMismatches.push(p);
+      }
       const isK = r < 2 + round;
       let expected: number;
       let replantedInto: number | undefined;
@@ -73,8 +88,10 @@ export function replay(origin: number[], events: number[], plans: number[], thre
       steps.push({ slot: p, round, seat, draw: r, event: events[p], expected, haulAfter: haul[seat], replantedInto });
     }
   }
-  let winner = 0;
-  for (let s = 1; s < SEATS; s++) if (haul[s] > haul[winner]) winner = s;
+  const winner = leaderOf(haul, 0);
   const haulMismatches = finalHauls ? haul.map((h, s) => (h === finalHauls[s] ? -1 : s)).filter((s) => s >= 0) : [];
-  return { ok: mismatches.length === 0 && haulMismatches.length === 0, steps, hauls: haul, winner, mismatches, elvesChecked: !!thresholds, haulMismatches };
+  return {
+    ok: mismatches.length === 0 && haulMismatches.length === 0 && planMismatches.length === 0,
+    steps, hauls: haul, winner, mismatches, elvesChecked: !!thresholds, haulMismatches, planMismatches,
+  };
 }

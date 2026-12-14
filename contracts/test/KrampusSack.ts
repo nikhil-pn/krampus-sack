@@ -62,9 +62,11 @@ describe("replay (pure)", () => {
   const calm = Array(SLOTS).fill(6);
   const allSmall = Array(SLOTS).fill(EV.SMALL);
   const noPlans = Array(SLOTS).fill(4);
+  // while the guest leads (or ties), elves 1/2/3 aim d = 3/2/1 seats ahead: at the guest's next slot
+  const rulePlans = noPlans.map((v, i) => (i % 4 === 0 ? v : 4 - (i % 4)));
 
   it("accepts an honest history and derives the winner", () => {
-    const r = replay(calm, allSmall, noPlans, [0, 99, 99, 99], [8, 8, 8, 8]);
+    const r = replay(calm, allSmall, rulePlans, [0, 99, 99, 99], [8, 8, 8, 8]);
     expect(r.ok).to.equal(true);
     expect(r.hauls).to.deep.equal([8, 8, 8, 8]);
     expect(r.winner).to.equal(0); // ties go to the guest
@@ -74,9 +76,18 @@ describe("replay (pure)", () => {
     const ev = allSmall.slice();
     ev[5] = EV.BIG;
     expect(replay(calm, ev, noPlans).mismatches).to.deep.equal([5]);
-    const bad = replay(calm, allSmall, noPlans, [0, 99, 99, 99], [8, 8, 9, 8]);
+    const bad = replay(calm, allSmall, rulePlans, [0, 99, 99, 99], [8, 8, 9, 8]);
     expect(bad.ok).to.equal(false);
     expect(bad.haulMismatches).to.deep.equal([2]);
+  });
+
+  it("checks elf bell plans follow the aim-at-the-leader rule", () => {
+    // all tied → leader is the guest (seat 0): elf 1 aims d=3, elf 2 d=2, elf 3 d=1
+    const plans = noPlans.slice();
+    for (let r = 0; r < 4; r++) { plans[r * 4 + 1] = 3; plans[r * 4 + 2] = 2; plans[r * 4 + 3] = 1; }
+    expect(replay(calm, allSmall, plans, [0, 99, 99, 99]).ok).to.equal(true);
+    plans[5] = 1;
+    expect(replay(calm, allSmall, plans, [0, 99, 99, 99]).planMismatches).to.deep.equal([5]);
   });
 
   it("derives elf stays from thresholds: an elf that 'reached' past its threshold is caught", () => {
@@ -84,8 +95,8 @@ describe("replay (pure)", () => {
     const honest = allSmall.slice();
     honest[2 * 4 + 1] = EV.STAYED;
     honest[3 * 4 + 1] = EV.STAYED;
-    expect(replay(calm, honest, noPlans, [0, 4, 99, 99]).ok).to.equal(true);
-    expect(replay(calm, allSmall, noPlans, [0, 4, 99, 99]).mismatches).to.deep.equal([9, 13]);
+    expect(replay(calm, honest, rulePlans, [0, 4, 99, 99]).ok).to.equal(true);
+    expect(replay(calm, allSmall, rulePlans, [0, 4, 99, 99]).mismatches).to.deep.equal([9, 13]);
   });
 
   it("the bell re-plants Krampus into the named slot; plan 4 throws him out", () => {

@@ -17,6 +17,7 @@ import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984
 ///   - a bell plan. If you pull Krampus while you still hold your bell, Krampus is slipped
 ///     into the sack in front of the elf you named.
 /// The three elves play the same rules inside FHE, so even the house cannot see their choices.
+/// They read the encrypted hauls and aim Krampus at whoever leads, so a hidden lead is a target.
 /// When the sack is empty, an encrypted argmax picks the biggest haul. Only the winning seat
 /// is made public. The guest's haul is paid as a confidential cUSDT (ERC-7984) transfer, tripled
 /// if the guest won: the multiplier is chosen under encryption, so the amount never leaks.
@@ -156,26 +157,38 @@ contract KrampusSack is ZamaEthereumConfig {
         euint8 plan = FHE.fromExternal(planIn, proof);
         _seat(g, 0, reach, plan);
 
+        // The elves gang up on whoever leads after the guest's draw (ties go to the guest). They
+        // read the encrypted hauls, so a guest who is quietly ahead becomes the target without
+        // anyone, the guest included, seeing the hauls. An elf aims Krampus at the leader's next
+        // slot (d seats ahead); the leading elf itself throws him out (plan 4).
+        euint8 target = _leader(g, 0);
         for (uint256 s = 1; s < SEATS; s++) {
             ebool elfReach = FHE.lt(g.haul[s], g.threshold[s]);
-            euint8 elfPlan = FHE.add(FHE.randEuint8(4), 1); // 1..3 = slots ahead, 4 = throws Krampus out
+            // d = (target - s) mod 4, as (target + 4 - s) % 4 in 0..3; d == 0 means "it's me"
+            euint8 d = FHE.rem(FHE.add(target, uint8(SEATS - s)), uint8(SEATS));
+            euint8 elfPlan = FHE.select(FHE.eq(d, uint8(0)), FHE.asEuint8(4), d);
             _seat(g, s, elfReach, elfPlan);
         }
 
         // Elf whisper: which elf is leading right now (seat 1..3). Readable by the guest only.
-        euint8 leader = FHE.asEuint8(1);
-        euint8 best = g.haul[1];
-        for (uint256 s = 2; s < SEATS; s++) {
-            ebool ahead = FHE.gt(g.haul[s], best);
-            best = FHE.select(ahead, g.haul[s], best);
-            leader = FHE.select(ahead, FHE.asEuint8(uint8(s)), leader);
-        }
+        euint8 leader = _leader(g, 1);
         FHE.allowThis(leader);
         FHE.allow(leader, msg.sender);
         g.whisper = leader;
 
         g.round += 1;
         emit RoundPlayed(id, msg.sender, g.round);
+    }
+
+    /// @dev Encrypted argmax of the hauls of seats from..3; ties go to the earlier seat.
+    function _leader(Game storage g, uint256 from) internal returns (euint8 leader) {
+        leader = FHE.asEuint8(uint8(from));
+        euint8 best = g.haul[from];
+        for (uint256 s = from + 1; s < SEATS; s++) {
+            ebool ahead = FHE.gt(g.haul[s], best);
+            best = FHE.select(ahead, g.haul[s], best);
+            leader = FHE.select(ahead, FHE.asEuint8(uint8(s)), leader);
+        }
     }
 
     /// @dev Seat `s` reaches into slot round*4+s. Plan d (1..3) re-plants Krampus d slots ahead.
