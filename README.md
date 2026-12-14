@@ -5,7 +5,7 @@ It is built on FHEVM, runs on Sepolia, and pays prizes in confidential cUSDT (ER
 
 **Play:** https://krampus-sack.vercel.app — you need no wallet; a burner and test gas are set up for you.
 **Contract:** [`0x3204575456Ec1bd0d6f8183632E9746B0B80F835`](https://sepolia.etherscan.io/address/0x3204575456Ec1bd0d6f8183632E9746B0B80F835) (Sepolia, v3) · source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x3204575456Ec1bd0d6f8183632E9746B0B80F835) (exact match)
-**Verify a game:** https://krampus-sack.vercel.app/verify/1
+**Verify a game:** https://krampus-sack.vercel.app/verify/2
 
 > **This project is not audited, endorsed or operated by Zama. Use at your own risk.**
 > It is a hackathon entry on testnet only, and the prizes are test tokens with no value.
@@ -16,7 +16,7 @@ It is built on FHEVM, runs on Sepolia, and pays prizes in confidential cUSDT (ER
 2. Play 4 rounds: Reach or Stay, and pick an elf for your bell. Each round is one transaction plus a private decrypt.
    Then click **Open the sack**: the winner is crowned on-chain with a KMS proof, and your cUSDT stocking is decrypted for you only.
 3. Click **Reveal and verify this sack**. The verify page decrypts the full history and replays it: "Fair: replay matches the chain".
-   A finished example is at [/verify/1](https://krampus-sack.vercel.app/verify/1).
+   A finished example is at [/verify/2](https://krampus-sack.vercel.app/verify/2).
 
 ---
 
@@ -133,20 +133,22 @@ This was verified on Sepolia (`web/scripts/probe-game.mjs`).
 
 ## Proof: a full game on Sepolia
 
-Game #1 was played by `scripts/smoke.ts` (log in `contracts/deployments-public/sepolia-smoke-game-1.txt`):
+Game #2 on the v3 contract was played by `scripts/smoke.ts` (log in `contracts/deployments-public/sepolia-smoke-game-2.txt`):
 
-| step | tx |
-|---|---|
-| newGame (16 FHE draws) | [0x5bf380cb…](https://sepolia.etherscan.io/tx/0x5bf380cb49914d761fc3ac804043ef9392e9ae5a3bbf16bfa094856bf18f23ac) |
-| round 1 | [0x55f0e0fb…](https://sepolia.etherscan.io/tx/0x55f0e0fb98e1d427e64e024ab127e1f10d9052e883d250ebb7f5bb143e8f8ed3) |
-| round 2 | [0xbb471ff9…](https://sepolia.etherscan.io/tx/0xbb471ff9302988898ec1e48c80f3f34811d15edb21a2c7d91df32d41daa20399) |
-| round 3 | [0x5138ae02…](https://sepolia.etherscan.io/tx/0x5138ae026c65478d69876543751d9c0b61daa6a5506187eee8eb3be9b763dc57) |
-| round 4 (stayed) | [0xc53a291f…](https://sepolia.etherscan.io/tx/0xc53a291ff11f91a2740b8be2f42220d4a2cf6b7335bc524f2fc703898252bec1) |
-| openSack (argmax + confidential payout) | [0x86b257f4…](https://sepolia.etherscan.io/tx/0x86b257f4196ba102dee4b47b9d899d274458a8a91b30957f87868b167766933d) |
-| crown (`FHE.checkSignatures`) | [0x55ee793e…](https://sepolia.etherscan.io/tx/0x55ee793e46cd7a5a0c1e4f872d8b2f440d42e4aa43717f734058309f0c92e9ee) |
-| revealSack | [0xf82d3008…](https://sepolia.etherscan.io/tx/0xf82d3008d661d3e448a3aac8932802122f05ec08e166310ca008ea831c4735e3) |
+| step | tx | gas |
+|---|---|---|
+| newGame (16 FHE draws + 3 elf thresholds) | [0xb4053341…](https://sepolia.etherscan.io/tx/0xb405334174b68ae301d8b1a5a7784b1e2fceafa4c381ede3be108abe00007edd) | 8.33M |
+| round 1 (guest + 3 elves, leader argmax, whisper) | [0xcc58b3f9…](https://sepolia.etherscan.io/tx/0xcc58b3f90d2c26db7ab21d210ebb1426a581b44ee965ead727d386e0f1b40180) | 9.44M |
+| round 2 | [0x5623e925…](https://sepolia.etherscan.io/tx/0x5623e9259389cb7acbd9a90526eac1cfa925367e6ce422a4ea37cd30cdc28353) | 9.36M |
+| round 3 | [0xcbd5209a…](https://sepolia.etherscan.io/tx/0xcbd5209aeb652c0a3fe68aa05350e049d576f18c46a2910f5a8d2ed56bd9689f) | 9.36M |
+| round 4 (stayed) | [0xa0cf2ebd…](https://sepolia.etherscan.io/tx/0xa0cf2ebddeed15bb6a63454c4c0ff9d32cd0fee954757ff3d3fb2179003bcd95) | 8.28M |
+| openSack (argmax + ×3/×1 confidential payout) | [0x77410fb5…](https://sepolia.etherscan.io/tx/0x77410fb5da4bdcec256b1d2667a89f2b572618b94c579ccd7e98627dccb70358) | 1.90M |
+| crown (`FHE.checkSignatures`) | [0x1e4a8219…](https://sepolia.etherscan.io/tx/0x1e4a8219fc093ee80100452b5975532065778a26beb54e63cdc5b1deff311a40) | 0.37M |
+| revealSack (history + thresholds + hauls) | [0x59384672…](https://sepolia.etherscan.io/tx/0x59384672da43c0000f850b38f67c26850c9386387ae528ed8443e2f5a17816a4) | 6.65M |
 
-Result: the replay matched (`ok=true`). Final hauls were 10 / 9 / 13 / 10, so Tinsel (seat 2) won. The guest's private cUSDT balance was 10.
+Result: final hauls 8 / 18 / 7 / 9, so Holly (seat 1) won and the guest was paid 8 cUSDT (a loss pays ×1).
+Elf thresholds were 7 / 10 / 6. The replay matched every event, every elf plan and all four hauls (`ok=true`).
+Earlier versions (v1, v2) and their games are recorded in `contracts/deployments-public/`.
 
 Measured latency on Sepolia (Dec 2026):
 - one FHE transaction: 8–25 s;
@@ -184,7 +186,7 @@ DRIP_PRIVATE_KEY=0x… NEXT_PUBLIC_SACK_ADDRESS=0x… npm run dev   # http://loc
 |---|---|
 | Gameplay & UX | 4-round push-your-luck with a targeted bell, rising Krampus odds, one tx per round, no wallet popups, private reveal animations |
 | Confidentiality design | sack, stays, re-plants, hauls and elf moves all encrypted; oblivious re-plant; winner-only reveal; ACL table above |
-| Fairness | on-chain `FHE.randEuint8`, published odds, KMS-verified crown, opt-in full replay with a [verify page](https://krampus-sack.vercel.app/verify/1) |
+| Fairness | on-chain `FHE.randEuint8`, published odds, KMS-verified crown, opt-in full replay with a [verify page](https://krampus-sack.vercel.app/verify/2) |
 | Functionality | live on Sepolia; full games played from the CLI and the browser (proof table above) |
 | Code quality | 14 mock tests: pure replay tamper checks, win/loss payouts, daily cap, ACL/privacy, randomized replays with elf re-derivation; a shared rules replay used by the tests and the UI; source verified on Sourcify |
 
