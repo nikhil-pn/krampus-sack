@@ -14,6 +14,9 @@ async function main() {
   const dep = JSON.parse(fs.readFileSync(`deployments-public/${network.name}.json`, "utf8"));
   const [me] = await ethers.getSigners();
   const sack: any = await ethers.getContractAt("KrampusSack", dep.KrampusSack);
+  const cusdt = await ethers.getContractAt(["function confidentialBalanceOf(address) view returns (bytes32)"], dep.cUSDT);
+  const balH0 = await cusdt.confidentialBalanceOf(me.address);
+  const balBefore = /^0x0+$/.test(balH0) ? 0n : await fhevm.userDecryptEuint(FhevmType.euint64, balH0, dep.cUSDT, me);
   const addr = dep.KrampusSack;
   const d8 = async (h: string) => Number(await fhevm.userDecryptEuint(FhevmType.euint8, h, addr, me));
 
@@ -39,20 +42,21 @@ async function main() {
   lap(`public decrypt: winner seat ${seat}`);
   rc = await (await sack.crown(id, seat, pub.decryptionProof)).wait();
   lap(`crown (checkSignatures) tx ${rc.hash} gas ${rc.gasUsed}`);
-  const cusdt = await ethers.getContractAt(["function confidentialBalanceOf(address) view returns (bytes32)"], dep.cUSDT);
   const bal = await fhevm.userDecryptEuint(FhevmType.euint64, await cusdt.confidentialBalanceOf(me.address), dep.cUSDT, me);
-  lap(`guest's private cUSDT balance: ${Number(bal) / 1e6}`);
+  lap(`guest's private cUSDT balance: ${Number(bal) / 1e6} (this game paid ${Number(bal - balBefore) / 1e6}; ${seat === 0 ? "won: haul x3" : "lost: haul x1"})`);
   rc = await (await sack.revealSack(id)).wait();
   lap(`revealSack tx ${rc.hash} gas ${rc.gasUsed}`);
   const [o, e, p] = await sack.historyHandles(id);
-  const all = [...o, ...e, ...p];
+  const [th, hl] = await sack.seatHandles(id);
+  const all = [...o, ...e, ...p, th[1], th[2], th[3], ...hl];
   const clear: number[] = [];
   for (let i = 0; i < all.length; i += 16) {
     const res = await fhevm.publicDecrypt(all.slice(i, i + 16));
     for (const h of all.slice(i, i + 16)) clear.push(Number(res.clearValues[h]));
   }
-  const rep = replay(clear.slice(0, 16), clear.slice(16, 32), clear.slice(32));
-  lap(`replay: ok=${rep.ok} hauls=${rep.hauls.join("/")} winner=${rep.winner} draws=${clear.slice(0, 16).join(",")}`);
+  const thresholds = [0, ...clear.slice(48, 51)];
+  const rep = replay(clear.slice(0, 16), clear.slice(16, 32), clear.slice(32, 48), thresholds, clear.slice(51, 55));
+  lap(`replay: ok=${rep.ok} hauls=${rep.hauls.join("/")} winner=${rep.winner} elf thresholds=${thresholds.slice(1).join("/")} elf plans checked=${rep.planMismatches.length === 0} draws=${clear.slice(0, 16).join(",")}`);
   fs.writeFileSync(`deployments-public/${network.name}-smoke-game-${id}.txt`, log.join("\n") + "\n");
 }
 main().catch((e) => { console.error(e); process.exit(1); });
