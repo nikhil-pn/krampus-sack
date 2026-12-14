@@ -16,6 +16,7 @@ export default function Verify({ id }: { id: string }) {
   const [msg, setMsg] = useState("Reading the game from Sepolia…");
   const [rep, setRep] = useState<ReplayResult | null>(null);
   const [plans, setPlans] = useState<number[]>([]);
+  const [thresholds, setThresholds] = useState<number[] | null>(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -30,14 +31,17 @@ export default function Verify({ id }: { id: string }) {
         setMsg("Public-decrypting the full history through the relayer…");
         const sdk = makeSdk(b);
         const [o, e, p] = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "historyHandles", args: [gid] })) as unknown as [Hex[], Hex[], Hex[]];
-        const all = [...o, ...e, ...p];
+        const [th, hl] = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "seatHandles", args: [gid] })) as unknown as [Hex[], Hex[]];
+        const all = [...o, ...e, ...p, th[1], th[2], th[3], ...hl];
         const clear: Record<string, unknown> = {};
         for (let i = 0; i < all.length; i += 16) {
           const res = await sdk.decryption.decryptPublicValues(all.slice(i, i + 16));
           Object.assign(clear, res.clearValues);
         }
         const n = (h: Hex) => Number(clear[h]);
-        const r = replay(o.map(n), e.map(n), p.map(n));
+        const thresholds = [0, n(th[1]), n(th[2]), n(th[3])];
+        const r = replay(o.map(n), e.map(n), p.map(n), thresholds, hl.map(n));
+        setThresholds(thresholds);
         setPlans(p.map(n));
         setRep(r);
         setMsg("");
@@ -59,9 +63,10 @@ export default function Verify({ id }: { id: string }) {
           <div className={rep.ok && rep.winner === info.winnerSeat ? "reveal" : "err"}>
             <h2 className={rep.ok ? "ok" : "bad"}>{rep.ok && rep.winner === info.winnerSeat ? "Fair: replay matches the chain" : "Mismatch found"}</h2>
             <p className="muted small">Replayed all 16 draws in your browser with the published rules. Every event the contract recorded matches ({16 - rep.mismatches.length}/16), and the replayed winner is {NAMES[rep.winner]}; the on-chain crown says {NAMES[info.winnerSeat]}.</p>
-            <p className="small">Final hauls: {rep.hauls.map((h, s) => `${NAMES[s]} ${h}`).join(" · ")}</p>
+            <p className="small">Final hauls: {rep.hauls.map((h, s) => `${NAMES[s]} ${h}`).join(" · ")} {rep.haulMismatches.length === 0 ? "(match the contract's encrypted hauls)" : `(MISMATCH for ${rep.haulMismatches.map((s) => NAMES[s]).join(", ")})`}</p>
+            {thresholds && <p className="small">Elf stop thresholds, hidden during the game: {[1, 2, 3].map((s) => `${NAMES[s]} ${thresholds[s]}`).join(" · ")}. Every elf reach/stay was re-derived from them, and every elf bell plan was checked against the aim-at-the-leader rule ({rep.planMismatches.length === 0 ? "all ok" : `${rep.planMismatches.length} broken`}).</p>}
           </div>
-          <table className="t">
+          <div className="tablewrap"><table className="t">
             <thead><tr><th>round</th><th>seat</th><th>draw r</th><th>gift</th><th>what happened</th><th>bell plan</th><th>haul after</th><th>check</th></tr></thead>
             <tbody>
               {rep.steps.map((s) => (
@@ -73,11 +78,11 @@ export default function Verify({ id }: { id: string }) {
                   <td>{EVENT_NAMES[s.event]}{s.replantedInto !== undefined ? ` → slipped into ${NAMES[s.replantedInto % 4]}'s round-${Math.floor(s.replantedInto / 4) + 1} gift` : ""}</td>
                   <td className="mono">{plans[s.slot] >= 1 && plans[s.slot] <= 3 ? `${plans[s.slot]} ahead` : "out"}</td>
                   <td>{s.haulAfter}</td>
-                  <td className={s.expected === s.event ? "ok" : "bad"}>{s.expected === s.event ? "ok" : `expected ${EVENT_NAMES[s.expected]}`}</td>
+                  <td className={s.expected === s.event && !rep.planMismatches.includes(s.slot) ? "ok" : "bad"}>{s.expected !== s.event ? `expected ${EVENT_NAMES[s.expected]}` : rep.planMismatches.includes(s.slot) ? "plan breaks rule" : "ok"}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <p className="tiny muted">"draw r" is the live value of the slot when it was drawn (after any re-plant). Original draws are on-chain too. Rules: Krampus if r &lt; 2 + round; coal if r &lt; 6; small if r &lt; 11; big if r &lt; 15; jackpot at 15.</p>
         </>
       )}

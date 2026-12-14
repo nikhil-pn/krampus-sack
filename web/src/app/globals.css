@@ -146,3 +146,5 @@ table.t th { color: var(--muted); font-weight: 600; }
   .seats { grid-template-columns: repeat(2, 1fr); }
   .card { padding: 14px; }
 }
+
+.tablewrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
