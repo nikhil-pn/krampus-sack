@@ -20,6 +20,9 @@ const config: HardhatUserConfig = {
   namedAccounts: {
     deployer: 0,
   },
+  sourcify: {
+    enabled: true, // keyless verification; shows as verified on Sourcify and Blockscout
+  },
   etherscan: {
     apiKey: {
       sepolia: vars.get("ETHERSCAN_API_KEY", ""),
