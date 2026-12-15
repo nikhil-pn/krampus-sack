@@ -35,6 +35,14 @@ export function leaderOf(hauls: number[], from: number): number {
   return w;
 }
 
+/// The elves' target: argmax of all four hauls, ties to the LATER seat (mirrors KrampusSack._target),
+/// so the guest is the target only when strictly ahead of every elf.
+export function targetOf(hauls: number[]): number {
+  let w = SEATS - 1;
+  for (let s = SEATS - 2; s >= 0; s--) if (hauls[s] > hauls[w]) w = s;
+  return w;
+}
+
 /// `thresholds` (seats 1..3) and `finalHauls` are optional: when given, every elf's reach/stay is
 /// re-derived from its hidden threshold instead of being read from the events, and the replayed
 /// hauls must equal the hauls the contract held.
@@ -56,7 +64,7 @@ export function replay(origin: number[], events: number[], plans: number[], thre
       const reach = seat > 0 && thresholds ? haul[seat] < thresholds[seat] : events[p] !== EV.STAYED;
       const act = active[seat] && reach;
       active[seat] = act;
-      if (seat === 1) elfTarget = leaderOf(haul, 0); // elves aim at the leader after the guest's draw
+      if (seat === 1) elfTarget = targetOf(haul); // elves aim at the leader after the guest's draw
       if (seat > 0 && thresholds) {
         const d = (elfTarget + SEATS - seat) % SEATS;
         if (plans[p] !== (d === 0 ? 4 : d)) planMismatches.push(p);

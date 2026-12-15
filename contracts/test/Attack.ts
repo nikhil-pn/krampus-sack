@@ -351,7 +351,8 @@ describe("Attack suite", function () {
     // The verify page is safe only because the Zama SDK checks the KMS EIP-712 signatures, against KMS
     // signers read through the site's own RPC, inside code served by the site itself.
     const coal = Array(SLOTS).fill(5); // r = 5: coal, and never below the Krampus line (2 + round <= 5)
-    const rulePlans = Array(SLOTS).fill(4).map((v, i) => (i % 4 === 0 ? v : 4 - (i % 4)));
+    // everyone tied at 0: the elves' target is elf 3 (ties go to the later seat), so elf 1 aims d=2, elf 2 d=1, elf 3 plan 4
+    const rulePlans = Array(SLOTS).fill(4).map((v, i) => (i % 4 === 0 || i % 4 === 3 ? v : 3 - (i % 4)));
     const r = replay(coal, Array(SLOTS).fill(EV.COAL), rulePlans, [0, 6, 6, 6], [0, 0, 0, 0]);
     expect(r.ok).to.equal(true);
     expect(r.winner).to.equal(0);

@@ -81,8 +81,23 @@ describe("replay (pure)", () => {
     expect(bad.haulMismatches).to.deep.equal([2]);
   });
 
+  it("elves target the guest only when the guest is strictly ahead; ties go to the later seat", () => {
+    // everyone draws coal: all hauls stay 0, so every round the target is elf 3 (Grub), not the guest:
+    // elf 1 aims d=2 (Grub's slot), elf 2 d=1, Grub itself throws Krampus out (plan 4)
+    const sack = Array(SLOTS).fill(5); // draw 5: coal in every round (Krampus is r < 2 + round <= 5)
+    const ev = Array(SLOTS).fill(EV.COAL);
+    const plans = noPlans.slice();
+    for (let r = 0; r < 4; r++) { plans[r * 4 + 1] = 2; plans[r * 4 + 2] = 1; plans[r * 4 + 3] = 4; }
+    expect(replay(sack, ev, plans, [0, 99, 99, 99]).ok).to.equal(true);
+    // the old rule (ties to the guest: elf 1 d=3, elf 2 d=2, elf 3 d=1) is now a mismatch
+    const old = noPlans.slice();
+    for (let r = 0; r < 4; r++) { old[r * 4 + 1] = 3; old[r * 4 + 2] = 2; old[r * 4 + 3] = 1; }
+    expect(replay(sack, ev, old, [0, 99, 99, 99]).planMismatches.length).to.equal(12);
+  });
+
   it("checks elf bell plans follow the aim-at-the-leader rule", () => {
-    // all tied → leader is the guest (seat 0): elf 1 aims d=3, elf 2 d=2, elf 3 d=1
+    // the guest's small gift puts them strictly ahead each round → the target is the guest (seat 0):
+    // elf 1 aims d=3, elf 2 d=2, elf 3 d=1
     const plans = noPlans.slice();
     for (let r = 0; r < 4; r++) { plans[r * 4 + 1] = 3; plans[r * 4 + 2] = 2; plans[r * 4 + 3] = 1; }
     expect(replay(calm, allSmall, plans, [0, 99, 99, 99]).ok).to.equal(true);
