@@ -239,7 +239,7 @@ A losing seat's haul is never decrypted unless its player reveals the sack.
 | v4 | [`0xd3cE04d0b3C0A301430A131E715bfa50c616D50c`](https://sepolia.etherscan.io/address/0xd3cE04d0b3C0A301430A131E715bfa50c616D50c) | input proof required for every move; the paid cap counted by fill day |
 | v1–v3 | [v1](https://sepolia.etherscan.io/address/0x534E170c7ACbe555492Cb5e1eB9CF334bA576Ae6) · [v2](https://sepolia.etherscan.io/address/0xB4b758bB8E3Fd7fA055fDbb8fcC218E092F07ADa) · [v3](https://sepolia.etherscan.io/address/0x3204575456Ec1bd0d6f8183632E9746B0B80F835) | the game, the verify page, the burner and drip; the winner's payout tripled under FHE; elves aim at the encrypted leader |
 
-**Dare #3 on v7, played from the CLI with `DARE=3,4 BACK=2,1`** ([full log](contracts/deployments-public/sepolia-v7-duel-3.txt)).
+**Dare #3 on v7, played from the CLI with [`scripts/duel.ts`](contracts/scripts/duel.ts)** ([full log](contracts/deployments-public/sepolia-v7-duel-3.txt)).
 The challenger sealed Krampus into the rival's gift 3 and the jackpot into gift 4, and their own sack waited: a round
 sent before the accept was refused. The rival accepted and sealed Krampus into the challenger's gift 2 and the jackpot
 into gift 1. The challenger found that jackpot (15), rang the bell on the Krampus in gift 2, reached again and lost the
