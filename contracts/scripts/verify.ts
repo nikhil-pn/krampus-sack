@@ -8,7 +8,7 @@ import { checkLayout, replay, EVENT_NAMES } from "../shared/replay";
 
 const SEAT = ["Guest", "Holly", "Tinsel", "Grub"];
 const STATUS = ["none", "playing", "opened", "crowned"];
-const DUEL = ["open", "live", "judged", "settled", "void"];
+const DUEL = ["open", "live", "judged", "settled", "void", "cancelled"];
 const OUTCOME = ["challenger won", "tie, Krampus's coin to the challenger", "rival won", "tie, Krampus's coin to the rival"];
 
 async function main() {
@@ -21,10 +21,16 @@ async function main() {
   console.log(`KrampusSack ${dep.KrampusSack} on ${network.name}, game #${id}`);
   console.log(`guest ${guest}, status ${STATUS[Number(status)]}, rounds ${round}/4, crowned seat ${Number(status) === 3 ? SEAT[Number(winnerSeat)] : "-"}`);
 
+  // v7 and later: elves also chase the leader. Older deployments replay with the earlier rule.
+  const ver = Number((process.env.DEPLOYMENT || "v7").replace(/\D/g, "")) || 7;
+  let duel: { cid: bigint; rival: bigint; state: number; outcome: number } | null = null;
   try {
     const cid = (await sack.challengeOf(id)) || id;
     const [rival, dstate, outcome] = await sack.duelInfo(cid);
-    if (rival > 0n) console.log(`duel: sack #${cid} vs sack #${rival}, ${DUEL[Number(dstate)]}${Number(dstate) === 3 ? `: ${OUTCOME[Number(outcome)]}` : ""}`);
+    if (rival > 0n) {
+      duel = { cid, rival, state: Number(dstate), outcome: Number(outcome) };
+      console.log(`duel: sack #${cid} vs sack #${rival}, ${DUEL[Number(dstate)]}${Number(dstate) === 3 ? `: ${OUTCOME[Number(outcome)]}` : ""}`);
+    }
   } catch { /* contract before duels */ }
   if (!revealed) { console.log("The guest has not revealed this sack; only the crowned seat is public."); return; }
 
@@ -41,7 +47,7 @@ async function main() {
   const [origin, events, plans] = [clear.slice(0, 16), clear.slice(16, 32), clear.slice(32, 48)];
   const thresholds = [0, ...clear.slice(48, 51)];
   const hauls = clear.slice(51, 55);
-  const rep = replay(origin, events, plans, thresholds, hauls);
+  const rep = replay(origin, events, plans, thresholds, hauls, { chase: ver >= 7 });
   console.log(`\nslot  round seat    draw  event               bell plan  replay`);
   for (let i = 0; i < 16; i++) {
     const bad = rep.mismatches.includes(i) || rep.planMismatches.includes(i);
@@ -54,10 +60,26 @@ async function main() {
   if (layoutH.length) {
     const [trap, treat] = clear.slice(55, 57);
     layoutOk = checkLayout(origin, trap, treat);
-    const by = (await sack.challengeOf(id)) > 0n ? "the challenger (a sealed dare)" : "the house (FHE random)";
+    // A rival's sack carries the challenger's sealed places; from v7 a challenger's sack carries the rival's.
+    const by = !duel ? "the house (FHE random)" : duel.cid !== id ? "the challenger (a sealed dare)" : ver >= 7 ? "the rival (sealed when accepting the dare)" : "the house (FHE random)";
     console.log(`hiding places, chosen by ${by}: Krampus in the guest's gift ${trap + 1}, jackpot in gift ${treat + 1}: ${layoutOk ? "ok (draws 0 and 15)" : "MISMATCH"}`);
   }
-  const fair = rep.ok && rep.winner === Number(winnerSeat) && layoutOk;
+  // When both sacks of a settled dare are revealed, check the published outcome against the two revealed hauls.
+  let duelOk = true;
+  if (duel && duel.state === 3) {
+    const otherId = duel.cid === id ? duel.rival : duel.cid;
+    const [, , , , otherRevealed] = await sack.gameInfo(otherId);
+    if (otherRevealed) {
+      const [, otherHauls] = await sack.seatHandles(otherId);
+      const res = await publicDecryptRetry(fhevm, [otherHauls[0]]);
+      const other = Number(res.clearValues[otherHauls[0]]);
+      const [hc, hr] = duel.cid === id ? [hauls[0], other] : [other, hauls[0]];
+      const expect = hc > hr ? [0] : hc < hr ? [2] : [1, 3];
+      duelOk = expect.includes(duel.outcome);
+      console.log(`dare check: challenger haul ${hc}, rival haul ${hr} (both revealed) -> published "${OUTCOME[duel.outcome]}": ${duelOk ? "ok" : "MISMATCH"}`);
+    } else console.log(`dare check: sack #${otherId} is not revealed, so the outcome can't be recomputed from public data`);
+  }
+  const fair = rep.ok && rep.winner === Number(winnerSeat) && layoutOk && duelOk;
   console.log(`\nverdict: ${fair ? "FAIR: every draw, elf move, bell plan and haul matches the published rules" : "NOT FAIR: see mismatches above"}`);
   if (!fair) process.exitCode = 1;
 }
