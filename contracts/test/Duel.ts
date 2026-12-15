@@ -6,12 +6,14 @@ import { replay, SLOTS } from "../shared/replay";
 
 // Duels: a rival accepts your sack and plays the same 16 sealed draws against the same 3 elves.
 // Neither can decrypt the other's haul; the contract compares them under FHE when both sacks
-// are open and makes only the outcome public (0 challenger won, 1 tie, 2 rival won).
+// are open and makes only the outcome public: 0 challenger won, 2 rival won; equal hauls go to
+// Krampus's coin (FHE random bit): 1 tie with the coin to the challenger, 3 tie with the coin to the rival.
 
 const UNIT = 1_000_000n;
-const PRIZE = 10n * UNIT;
-const [CHALLENGER_WON, TIE, RIVAL_WON] = [0, 1, 2];
-const DuelState = { None: 0, Live: 1, Judged: 2, Settled: 3 };
+const PRIZE = 15n * UNIT;
+const [CHALLENGER_WON, TIE_CHALLENGER, RIVAL_WON, TIE_RIVAL] = [0, 1, 2, 3];
+const DuelState = { None: 0, Live: 1, Judged: 2, Settled: 3, Void: 4 };
+const challengerWins = (o: number) => o === CHALLENGER_WON || o === TIE_CHALLENGER;
 
 type Ctx = { sack: any; token: any; sackAddr: string; tokenAddr: string };
 
@@ -45,7 +47,12 @@ async function newGame(ctx: Ctx, who: HardhatEthersSigner): Promise<bigint> {
   return ctx.sack.lastGameOf(who.address);
 }
 
+/// The challenger offers the sack (if not yet), then `who` accepts it.
 async function accept(ctx: Ctx, who: HardhatEthersSigner, challengeId: bigint): Promise<bigint> {
+  if (!(await ctx.sack.duelOffered(challengeId))) {
+    const [guest] = await ctx.sack.gameInfo(challengeId);
+    await (await ctx.sack.connect(await ethers.getSigner(guest)).offerDuel(challengeId)).wait();
+  }
   await (await ctx.sack.connect(who).acceptDuel(challengeId)).wait();
   return ctx.sack.lastGameOf(who.address);
 }
@@ -71,7 +78,12 @@ async function settle(ctx: Ctx, challengeId: bigint) {
   return { outcome, proof: pub.decryptionProof, rc };
 }
 
-const expected = (a: number, b: number) => (a > b ? CHALLENGER_WON : a === b ? TIE : RIVAL_WON);
+/// The clear comparison: a tie can only come out as one of the two coin outcomes.
+const expectOutcome = (outcome: number, a: number, b: number) => {
+  if (a > b) expect(outcome).to.equal(CHALLENGER_WON);
+  else if (a < b) expect(outcome).to.equal(RIVAL_WON);
+  else expect([TIE_CHALLENGER, TIE_RIVAL]).to.include(outcome);
+};
 const STAY: [boolean, number][] = [[false, 4], [false, 4], [false, 4], [false, 4]];
 const GREEDY: [boolean, number][] = [[true, 1], [true, 2], [true, 3], [true, 1]];
 const CAREFUL: [boolean, number][] = [[true, 2], [true, 3], [false, 4], [false, 4]];
@@ -133,15 +145,29 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     const [hA, hB] = [await haulOf(ctx, alice, a), await haulOf(ctx, bob, b)];
     const [balA, balB] = [await balanceOf(ctx, alice), await balanceOf(ctx, bob)];
     const { outcome } = await settle(ctx, a);
-    expect(outcome).to.equal(expected(hA, hB));
+    expectOutcome(outcome, hA, hB);
     const [, state, out] = await ctx.sack.duelInfo(a);
     expect(state).to.equal(DuelState.Settled);
     expect(out).to.equal(outcome);
     const [dA, dB] = [(await balanceOf(ctx, alice)) - balA, (await balanceOf(ctx, bob)) - balB];
-    expect(dA).to.equal(outcome === CHALLENGER_WON ? PRIZE : 0n);
-    expect(dB).to.equal(outcome === RIVAL_WON ? PRIZE : 0n);
-    expect(await ctx.sack.duelWins(alice.address)).to.equal(outcome === CHALLENGER_WON ? 1n : 0n);
-    expect(await ctx.sack.duelWins(bob.address)).to.equal(outcome === RIVAL_WON ? 1n : 0n);
+    expect(dA).to.equal(challengerWins(outcome) ? PRIZE : 0n);
+    expect(dB).to.equal(challengerWins(outcome) ? 0n : PRIZE);
+    expect(await ctx.sack.duelWins(alice.address)).to.equal(challengerWins(outcome) ? 1n : 0n);
+    expect(await ctx.sack.duelWins(bob.address)).to.equal(challengerWins(outcome) ? 0n : 1n);
+  });
+
+  it("the rival's own sack pays nothing at open (paid only through the duel prize); the challenger's pays as usual", async () => {
+    const a = await newGame(ctx, alice);
+    const b = await accept(ctx, bob, a);
+    for (const [who, id] of [[alice, a], [bob, b]] as const) {
+      for (const [reach, plan] of CAREFUL) await play(ctx, who, id, reach, plan);
+      const before = await balanceOf(ctx, who);
+      const rc = await (await ctx.sack.connect(who).openSack(id)).wait();
+      const ev = rc.logs.map((l: any) => { try { return ctx.sack.interface.parseLog(l); } catch { return null; } }).find((x: any) => x?.name === "SackOpened");
+      const delta = (await balanceOf(ctx, who)) - before;
+      if (who === alice) { expect(ev.args.paid).to.equal(true); expect(delta > 0n).to.equal(true); }
+      else { expect(ev.args.paid).to.equal(false); expect(delta).to.equal(0n); }
+    }
   });
 
   it("works when the rival finishes first, and when the challenger opened before anyone accepted", async () => {
@@ -152,7 +178,7 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     expect((await ctx.sack.duelInfo(a))[1]).to.equal(DuelState.Live);
     await finish(ctx, alice, a, CAREFUL);
     const r1 = await settle(ctx, a);
-    expect(r1.outcome).to.equal(expected(await haulOf(ctx, alice, a), await haulOf(ctx, bob, b)));
+    expectOutcome(r1.outcome, await haulOf(ctx, alice, a), await haulOf(ctx, bob, b));
     // challenger done (even crowned) before the rival accepts
     const c = await newGame(ctx, alice);
     await finish(ctx, alice, c, CAREFUL);
@@ -160,21 +186,66 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     await finish(ctx, carol, d, GREEDY);
     expect((await ctx.sack.duelInfo(c))[1]).to.equal(DuelState.Judged);
     const r2 = await settle(ctx, c);
-    expect(r2.outcome).to.equal(expected(await haulOf(ctx, alice, c), await haulOf(ctx, carol, d)));
+    expectOutcome(r2.outcome, await haulOf(ctx, alice, c), await haulOf(ctx, carol, d));
   });
 
-  it("a tie pays nobody: both stay by the fire all night (haul 4 each)", async () => {
+  it("a tie goes to Krampus's coin: both stay by the fire all night (haul 4 each), the coin's winner gets the prize", async () => {
+    const seen = new Set<number>();
+    for (let i = 0; i < 6 && seen.size < 2; i++) {
+      const a = await newGame(ctx, alice);
+      const b = await accept(ctx, bob, a);
+      await finish(ctx, alice, a, STAY);
+      await finish(ctx, bob, b, STAY);
+      const [balA, balB] = [await balanceOf(ctx, alice), await balanceOf(ctx, bob)];
+      const { outcome, rc } = await settle(ctx, a);
+      expect([TIE_CHALLENGER, TIE_RIVAL]).to.include(outcome);
+      seen.add(outcome);
+      const aWon = outcome === TIE_CHALLENGER;
+      expect((await balanceOf(ctx, alice)) - balA).to.equal(aWon ? PRIZE : 0n);
+      expect((await balanceOf(ctx, bob)) - balB).to.equal(aWon ? 0n : PRIZE);
+      const ev = rc.logs.map((l: any) => { try { return ctx.sack.interface.parseLog(l); } catch { return null; } }).find((x: any) => x?.name === "DuelSettled");
+      expect(ev.args.winner).to.equal(aWon ? alice.address : bob.address);
+    }
+    expect(seen.size).to.equal(2); // the coin is random: both sides came up within 6 ties (fails with p = 1/32)
+  });
+
+  it("offer guards: only the guest offers; no offer of a rival's game or a revealed sack; no accept without an offer", async () => {
+    const a = await newGame(ctx, alice);
+    await expect(ctx.sack.connect(bob).acceptDuel(a)).to.be.revertedWithCustomError(ctx.sack, "NotOffered");
+    await expect(ctx.sack.connect(bob).offerDuel(a)).to.be.revertedWithCustomError(ctx.sack, "NotYourGame");
+    await (await ctx.sack.connect(alice).offerDuel(a)).wait();
+    await (await ctx.sack.connect(alice).offerDuel(a)).wait(); // twice is a no-op
+    const b = await accept(ctx, bob, a);
+    await expect(ctx.sack.connect(bob).offerDuel(b)).to.be.revertedWithCustomError(ctx.sack, "DuelTaken");
+    const c = await newGame(ctx, alice);
+    await finish(ctx, alice, c, STAY);
+    await (await ctx.sack.connect(alice).revealSack(c)).wait();
+    await expect(ctx.sack.connect(alice).offerDuel(c)).to.be.revertedWithCustomError(ctx.sack, "SackPublic");
+  });
+
+  it("an abandoned duel can be voided after the window: no prize, reveals unlocked; a judged duel can't be voided", async () => {
     const a = await newGame(ctx, alice);
     const b = await accept(ctx, bob, a);
-    await finish(ctx, alice, a, STAY);
-    await finish(ctx, bob, b, STAY);
-    const [balA, balB] = [await balanceOf(ctx, alice), await balanceOf(ctx, bob)];
-    const { outcome, rc } = await settle(ctx, a);
-    expect(outcome).to.equal(TIE);
-    expect(await balanceOf(ctx, alice)).to.equal(balA);
-    expect(await balanceOf(ctx, bob)).to.equal(balB);
-    const ev = rc.logs.map((l: any) => { try { return ctx.sack.interface.parseLog(l); } catch { return null; } }).find((x: any) => x?.name === "DuelSettled");
-    expect(ev.args.winner).to.equal(ethers.ZeroAddress);
+    await finish(ctx, alice, a, CAREFUL); // bob never plays
+    await expect(ctx.sack.connect(carol).voidDuel(a)).to.be.revertedWithCustomError(ctx.sack, "TooEarly");
+    await expect(ctx.sack.connect(alice).revealSack(a)).to.be.revertedWithCustomError(ctx.sack, "DuelPending");
+    await ethers.provider.send("evm_increaseTime", [3600]);
+    await ethers.provider.send("evm_mine", []);
+    await (await ctx.sack.connect(carol).voidDuel(a)).wait(); // anyone
+    expect((await ctx.sack.duelInfo(a))[1]).to.equal(DuelState.Void);
+    await (await ctx.sack.connect(alice).revealSack(a)).wait(); // unlocked
+    await finish(ctx, bob, b, CAREFUL); // bob comes back late: nothing is judged, nothing paid
+    expect((await ctx.sack.duelInfo(a))[1]).to.equal(DuelState.Void);
+    await expect(ctx.sack.settleDuel(a, 0, "0x")).to.be.revertedWithCustomError(ctx.sack, "WrongStatus");
+    await expect(ctx.sack.voidDuel(a)).to.be.revertedWithCustomError(ctx.sack, "WrongStatus");
+    // judged duels must be settled, not voided
+    const c = await newGame(ctx, alice);
+    const d = await accept(ctx, bob, c);
+    await finish(ctx, alice, c, STAY);
+    await finish(ctx, bob, d, GREEDY);
+    await ethers.provider.send("evm_increaseTime", [3600]);
+    await ethers.provider.send("evm_mine", []);
+    await expect(ctx.sack.voidDuel(c)).to.be.revertedWithCustomError(ctx.sack, "WrongStatus");
   });
 
   it("accept guards: no such game, your own sack, one rival per sack, no duel of a rival's game, no duel of a revealed sack", async () => {
@@ -222,7 +293,7 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     const [, , , result] = await ctx.sack.duelInfo(a);
     const pub = await fhevm.publicDecrypt([result]);
     const outcome = Number(Object.values(pub.clearValues)[0]);
-    const forged = (outcome + 1) % 3;
+    const forged = (outcome + 1) % 4;
     await expect(ctx.sack.settleDuel(a, forged, pub.decryptionProof)).to.be.reverted;
     await (await ctx.sack.connect(carol).settleDuel(a, outcome, pub.decryptionProof)).wait(); // anyone can settle
     await expect(ctx.sack.settleDuel(a, outcome, pub.decryptionProof)).to.be.revertedWithCustomError(ctx.sack, "WrongStatus");
@@ -236,7 +307,7 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
       await finish(ctx, alice, a, strategies[i]);
       await finish(ctx, bob, b, strategies[(i + 1) % strategies.length]);
       const { outcome } = await settle(ctx, a);
-      expect(outcome).to.equal(expected(await haulOf(ctx, alice, a), await haulOf(ctx, bob, b)));
+      expectOutcome(outcome, await haulOf(ctx, alice, a), await haulOf(ctx, bob, b));
     }
   });
 });

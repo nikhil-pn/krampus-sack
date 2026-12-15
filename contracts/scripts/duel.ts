@@ -11,7 +11,7 @@ const t0 = Date.now();
 const log: string[] = [];
 const lap = (m: string) => { const l = `${((Date.now() - t0) / 1000).toFixed(1).padStart(6)}s  ${m}`; console.log(l); log.push(l); };
 const parse = (s: string): [boolean, number][] => s.split(",").map((x) => (x.trim() === "s" ? [false, 4] : [true, Number(x.trim().slice(1)) || 1]));
-const OUT = ["challenger won", "tie", "rival won"];
+const OUT = ["challenger won", "tie: Krampus's coin to the challenger", "rival won", "tie: Krampus's coin to the rival"];
 
 async function main() {
   await fhevm.initializeCLIApi();
@@ -34,6 +34,8 @@ async function main() {
   let rc = await (await sack.connect(alice).newGame()).wait();
   const a = await sack.lastGameOf(alice.address);
   lap(`challenger ${alice.address} newGame #${a} tx ${rc.hash} gas ${rc.gasUsed}`);
+  rc = await (await sack.connect(alice).offerDuel(a)).wait();
+  lap(`challenger offerDuel(#${a}) tx ${rc.hash} gas ${rc.gasUsed}`);
   rc = await (await sack.connect(bob).acceptDuel(a)).wait();
   const b = await sack.lastGameOf(bob.address);
   lap(`rival ${bob.address} acceptDuel(#${a}) -> game #${b} tx ${rc.hash} gas ${rc.gasUsed}`);
@@ -95,6 +97,6 @@ async function main() {
       lap(`${name} revealSack #${id} tx ${rc.hash}; replay ok=${rep.ok} hauls=${rep.hauls.join("/")} bells rang=${evs.filter((x) => x === 4).length} krampus took=${evs.filter((x) => x === 5).length} draws=${clear.slice(0, 16).join(",")}`);
     }
   }
-  fs.writeFileSync(`deployments-public/${network.name}-duel-${a}.txt`, log.join("\n") + "\n");
+  fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v5"}-duel-${a}.txt`, log.join("\n") + "\n");
 }
 main().catch((e) => { console.error(e); process.exit(1); });
