@@ -4,7 +4,8 @@ import { FhevmType } from "@fhevm/hardhat-plugin";
 import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import { replay, SLOTS } from "../shared/replay";
 
-// Duels: a rival accepts your sack and plays the same 16 sealed draws against the same 3 elves.
+// Duels: the challenger seals where Krampus and the jackpot hide in the rival's four gifts; the rival
+// accepts and plays the same 12 elf gifts and the challenger's other draws against the same 3 elves.
 // Neither can decrypt the other's haul; the contract compares them under FHE when both sacks
 // are open and makes only the outcome public: 0 challenger won, 2 rival won; equal hauls go to
 // Krampus's coin (FHE random bit): 1 tie with the coin to the challenger, 3 tie with the coin to the rival.
@@ -47,11 +48,17 @@ async function newGame(ctx: Ctx, who: HardhatEthersSigner): Promise<bigint> {
   return ctx.sack.lastGameOf(who.address);
 }
 
-/// The challenger offers the sack (if not yet), then `who` accepts it.
-async function accept(ctx: Ctx, who: HardhatEthersSigner, challengeId: bigint): Promise<bigint> {
+/// Seal a dare: the guest of `id` hides Krampus in round `trap` and the jackpot in round `treat` of the rival's copy.
+async function offer(ctx: Ctx, who: HardhatEthersSigner, id: bigint, trap = 3, treat = 2) {
+  const enc = await fhevm.createEncryptedInput(ctx.sackAddr, who.address).add8(trap).add8(treat).encrypt();
+  return (await ctx.sack.connect(who).offerDuel(id, enc.handles[0], enc.handles[1], enc.inputProof)).wait();
+}
+
+/// The challenger seals a dare (if not yet), then `who` accepts it.
+async function accept(ctx: Ctx, who: HardhatEthersSigner, challengeId: bigint, trap = 3, treat = 2): Promise<bigint> {
   if (!(await ctx.sack.duelOffered(challengeId))) {
     const [guest] = await ctx.sack.gameInfo(challengeId);
-    await (await ctx.sack.connect(await ethers.getSigner(guest)).offerDuel(challengeId)).wait();
+    await offer(ctx, await ethers.getSigner(guest), challengeId, trap, treat);
   }
   await (await ctx.sack.connect(who).acceptDuel(challengeId)).wait();
   return ctx.sack.lastGameOf(who.address);
@@ -101,7 +108,7 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     ctx = await deploy();
   });
 
-  it("the rival gets the exact same sealed draws and elves, and no access to any of them", async () => {
+  it("the rival gets the same 12 elf gifts and elves, fresh ciphertexts for their own 4 gifts, and no access to any of them", async () => {
     const a = await newGame(ctx, alice);
     const b = await accept(ctx, bob, a);
     expect(await ctx.sack.challengeOf(b)).to.equal(a);
@@ -110,7 +117,10 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     expect(state).to.equal(DuelState.Live);
     const [oa] = await ctx.sack.historyHandles(a);
     const [ob] = await ctx.sack.historyHandles(b);
-    expect([...ob]).to.deep.equal([...oa]); // the same ciphertexts, not copies of clear values
+    for (let i = 0; i < SLOTS; i++) {
+      if (i % 4 === 0) expect(ob[i]).to.not.equal(oa[i]); // the guest's gifts: rewritten with the sealed hiding places
+      else expect(ob[i]).to.equal(oa[i]); // the elves' gifts: the same ciphertexts, not copies of clear values
+    }
     const [ta] = await ctx.sack.seatHandles(a);
     const [tb] = await ctx.sack.seatHandles(b);
     expect([...tb]).to.deep.equal([...ta]);
@@ -212,15 +222,17 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
   it("offer guards: only the guest offers; no offer of a rival's game or a revealed sack; no accept without an offer", async () => {
     const a = await newGame(ctx, alice);
     await expect(ctx.sack.connect(bob).acceptDuel(a)).to.be.revertedWithCustomError(ctx.sack, "NotOffered");
-    await expect(ctx.sack.connect(bob).offerDuel(a)).to.be.revertedWithCustomError(ctx.sack, "NotYourGame");
-    await (await ctx.sack.connect(alice).offerDuel(a)).wait();
-    await (await ctx.sack.connect(alice).offerDuel(a)).wait(); // twice is a no-op
+    await expect(offer(ctx, bob, a)).to.be.revertedWithCustomError(ctx.sack, "NotYourGame");
+    const enc = await fhevm.createEncryptedInput(ctx.sackAddr, alice.address).add8(1).add8(2).encrypt();
+    await expect(ctx.sack.connect(alice).offerDuel(a, enc.handles[0], enc.handles[1], "0x")).to.be.revertedWithCustomError(ctx.sack, "EmptyProof");
+    await offer(ctx, alice, a);
+    await expect(offer(ctx, alice, a)).to.be.revertedWithCustomError(ctx.sack, "AlreadyOffered"); // sealed once
     const b = await accept(ctx, bob, a);
-    await expect(ctx.sack.connect(bob).offerDuel(b)).to.be.revertedWithCustomError(ctx.sack, "DuelTaken");
+    await expect(offer(ctx, bob, b)).to.be.revertedWithCustomError(ctx.sack, "DuelTaken");
     const c = await newGame(ctx, alice);
     await finish(ctx, alice, c, STAY);
     await (await ctx.sack.connect(alice).revealSack(c)).wait();
-    await expect(ctx.sack.connect(alice).offerDuel(c)).to.be.revertedWithCustomError(ctx.sack, "SackPublic");
+    await expect(offer(ctx, alice, c)).to.be.revertedWithCustomError(ctx.sack, "SackPublic");
   });
 
   it("an abandoned duel can be voided after the window: no prize, reveals unlocked; a judged duel can't be voided", async () => {
