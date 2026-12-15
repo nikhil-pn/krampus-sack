@@ -244,8 +244,8 @@ The challenger sealed Krampus into the rival's gift 3 and the jackpot into gift 
 sent before the accept was refused. The rival accepted and sealed Krampus into the challenger's gift 2 and the jackpot
 into gift 1. The challenger found that jackpot (15), rang the bell on the Krampus in gift 2, reached again and lost the
 haul to a Krampus an elf's bell had dropped into gift 3, then stayed with 1. The rival drew a big gift and a jackpot,
-then stayed by the fire for the last two rounds, so they never met the sealed Krampus in gift 3, and two elf bells aimed
-at those rounds hit a seat that had already left the table. The rival won, 22 to 1. Only "rival won" was made public, until both players chose to reveal their sacks.
+then stayed by the fire for the last two rounds. They never opened the sealed Krampus in gift 3, and their recap shows
+that the elves, chasing the leader, had also slipped Krampus into their gifts for rounds 3 and 4. The rival won, 22 to 1. Only "rival won" was made public, until both players chose to reveal their sacks.
 
 | step | who | tx | gas | what only that player saw |
 |---|---|---|---|---|
