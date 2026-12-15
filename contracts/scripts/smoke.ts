@@ -48,6 +48,10 @@ async function playOne(reachPlan: [boolean, number][]) {
     const encD = await fhevm.createEncryptedInput(addr, me.address).add8(trap).add8(treat).encrypt();
     rc = await (await sack.offerDuel(id, encD.handles[0], encD.handles[1], encD.inputProof)).wait();
     lap(`offerDuel #${id}: sealed dare (Krampus in the rival's gift ${trap + 1}, jackpot in gift ${treat + 1}; encrypted) tx ${rc.hash} gas ${rc.gasUsed}`);
+    // v7: a sealed dare waits for its rival (the keeper plays it once someone accepts)
+    lap(`sack #${id} now waits for a rival: they seal where Krampus hides in this sack when they accept`);
+    fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v7"}-dare-${id}.txt`, log.join("\n") + "\n");
+    return;
   }
   for (let r = 0; r < 4; r++) {
     const [reach, plan] = reachPlan[r];
@@ -69,7 +73,7 @@ async function playOne(reachPlan: [boolean, number][]) {
   lap(`crown (checkSignatures) tx ${rc.hash} gas ${rc.gasUsed}`);
   const bal = await fhevm.userDecryptEuint(FhevmType.euint64, await cusdt.confidentialBalanceOf(me.address), dep.cUSDT, me);
   lap(`guest's private cUSDT balance: ${Number(bal) / 1e6} (this game paid ${Number(bal - balBefore) / 1e6}; ${seat === 0 ? "won: haul x3" : "lost: haul x1"})`);
-  if (process.env.REVEAL === "0" || offer) { fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v6"}-${offer ? "dare" : "game"}-${id}.txt`, log.join("\n") + "\n"); return; }
+  if (process.env.REVEAL === "0" || offer) { fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v7"}-${offer ? "dare" : "game"}-${id}.txt`, log.join("\n") + "\n"); return; }
   rc = await (await sack.revealSack(id)).wait();
   lap(`revealSack tx ${rc.hash} gas ${rc.gasUsed}`);
   const [o, e, p] = await sack.historyHandles(id);
@@ -84,6 +88,6 @@ async function playOne(reachPlan: [boolean, number][]) {
   const rep = replay(clear.slice(0, 16), clear.slice(16, 32), clear.slice(32, 48), thresholds, clear.slice(51, 55));
   const evs = clear.slice(16, 32);
   lap(`replay: ok=${rep.ok} hauls=${rep.hauls.join("/")} winner=${rep.winner} elf thresholds=${thresholds.slice(1).join("/")} elf plans checked=${rep.planMismatches.length === 0} bells rang=${evs.filter((x) => x === 4).length} krampus took=${evs.filter((x) => x === 5).length} jackpots=${evs.filter((x) => x === 3).length} draws=${clear.slice(0, 16).join(",")}`);
-  fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v6"}-game-${id}.txt`, log.join("\n") + "\n");
+  fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v7"}-game-${id}.txt`, log.join("\n") + "\n");
 }
 main().catch((e) => { console.error(e); process.exit(1); });

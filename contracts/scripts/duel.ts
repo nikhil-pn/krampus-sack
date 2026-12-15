@@ -1,7 +1,9 @@
 // Play one full duel on Sepolia end to end: two players, the same sealed sack, an encrypted
 // head-to-head. Prints a timed proof log and writes deployments-public/<network>-duel-<id>.txt.
 // Run: DEPLOYER_PRIVATE_KEY=... RIVAL_PRIVATE_KEY=... npx hardhat run scripts/duel.ts --network sepolia
-// Optional: MOVES_A / MOVES_B = "r1,r2,r3,s" (r<plan> = reach with bell plan, s = stay), REVEAL=0 to skip reveals.
+// Optional: MOVES_A / MOVES_B = "r1,r2,r3,s" (r<plan> = reach with bell plan, s = stay), REVEAL=0 to skip reveals,
+// DARE / BACK = "trap,treat" (gift numbers 1..4): where the challenger hides Krampus and the jackpot in the rival's sack,
+// and (v7) where the rival hides them in the challenger's sack when accepting.
 import { ethers, fhevm, network } from "hardhat";
 import { publicDecryptRetry } from "./retry";
 import { FhevmType } from "@fhevm/hardhat-plugin";
@@ -39,12 +41,22 @@ async function main() {
   const encD = await fhevm.createEncryptedInput(addr, alice.address).add8(trap).add8(treat).encrypt();
   rc = await (await sack.connect(alice).offerDuel(a, encD.handles[0], encD.handles[1], encD.inputProof)).wait();
   lap(`challenger seals the dare on #${a}: Krampus in the rival's gift ${trap + 1}, jackpot in gift ${treat + 1} (2 encrypted euint8, one proof) tx ${rc.hash} gas ${rc.gasUsed}`);
-  rc = await (await sack.connect(bob).acceptDuel(a)).wait();
+  // v7: the challenger's sack waits for the rival's seal
+  try {
+    const encW = await fhevm.createEncryptedInput(addr, alice.address).addBool(true).add8(1).encrypt();
+    await sack.connect(alice).playRound.staticCall(a, encW.handles[0], encW.handles[1], encW.inputProof);
+    lap(`challenger plays before the rival accepted: ALLOWED (bug)`);
+  } catch (e: any) {
+    lap(`challenger tries to play before anyone accepted: refused (${e?.revert?.name ?? e?.shortMessage ?? "reverted"})`);
+  }
+  const [bTrap, bTreat] = (process.env.BACK || "1,3").split(",").map((x) => Number(x) - 1);
+  const encB = await fhevm.createEncryptedInput(addr, bob.address).add8(bTrap).add8(bTreat).encrypt();
+  rc = await (await sack.connect(bob).acceptDuel(a, encB.handles[0], encB.handles[1], encB.inputProof)).wait();
   const b = await sack.lastGameOf(bob.address);
-  lap(`rival ${bob.address} acceptDuel(#${a}) -> game #${b} tx ${rc.hash} gas ${rc.gasUsed}`);
+  lap(`rival ${bob.address} acceptDuel(#${a}) and seals the challenger's sack: Krampus in gift ${bTrap + 1}, jackpot in gift ${bTreat + 1} (encrypted) -> game #${b} tx ${rc.hash} gas ${rc.gasUsed}`);
   const [oa] = await sack.historyHandles(a);
   const [ob] = await sack.historyHandles(b);
-  lap(`same elves: ${oa.every((h: string, i: number) => (i % 4 === 0 ? h !== ob[i] : h === ob[i])) ? "the 12 elf draw handles are identical; the rival's 4 gifts are fresh ciphertexts with the sealed hiding places" : "MISMATCH"}`);
+  lap(`same elves: ${oa.every((h: string, i: number) => (i % 4 === 0 ? h !== ob[i] : h === ob[i])) ? "the 12 elf draw handles are identical; each player's 4 gifts are fresh ciphertexts with the hiding places the other sealed" : "MISMATCH"}`);
 
   // interleave the two players' rounds
   for (let r = 0; r < 4; r++) {
@@ -72,7 +84,7 @@ async function main() {
     lap(`${name} crown #${id}: seat ${seat} ${seat === 0 ? "(beat the elves)" : "(an elf won)"} tx ${rc.hash}`);
     const [t, j, rk, am] = await sack.recapHandles(id);
     const [vt, vj, vr, va] = [await d8(who, t), await d8(who, j), await d8(who, rk), await d8(who, am)];
-    lap(`${name}'s private recap (decrypted by ${name} only): Krampus was in gift ${vt + 1}, the jackpot in gift ${vj + 1}${name === "rival" ? " (the challenger's sealed places)" : " (house places)"}; place ${vr} of 4; ambushed rounds ${[0, 1, 2, 3].filter((r) => va & (1 << r)).map((r) => r + 1).join(",") || "none"}`);
+    lap(`${name}'s private recap (decrypted by ${name} only): Krampus was in gift ${vt + 1}, the jackpot in gift ${vj + 1}${name === "rival" ? " (the challenger's sealed places)" : " (the rival's sealed places)"}; place ${vr} of 4; ambushed rounds ${[0, 1, 2, 3].filter((r) => va & (1 << r)).map((r) => r + 1).join(",") || "none"}`);
   }
   const [, state, , result] = await sack.duelInfo(a);
   lap(`duel state after both opens: ${["open", "live", "judged", "settled"][Number(state)]}, result handle ${result}`);
@@ -103,6 +115,6 @@ async function main() {
       lap(`${name} revealSack #${id} tx ${rc.hash}; replay ok=${rep.ok} hauls=${rep.hauls.join("/")} bells rang=${evs.filter((x) => x === 4).length} krampus took=${evs.filter((x) => x === 5).length} draws=${clear.slice(0, 16).join(",")}`);
     }
   }
-  fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v6"}-duel-${a}.txt`, log.join("\n") + "\n");
+  fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v7"}-duel-${a}.txt`, log.join("\n") + "\n");
 }
 main().catch((e) => { console.error(e); process.exit(1); });
