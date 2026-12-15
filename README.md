@@ -99,26 +99,27 @@ It public-decrypts the history through the Zama relayer with your own RPC (set `
 ## How it works
 
 ```
-fill            newGame()                           16 × FHE.randEuint8(16), 3 elf thresholds FHE.randEuint8(8)+6,  mock 2.56M
+fill            newGame()                           16 × FHE.randEuint8(16), 3 elf thresholds FHE.randEuint8(8)+6,   10.3–10.6M
                                                     house hiding places, all 4 guest gifts rewritten with FHE.select
-dare (opt-in)   offerDuel(id, trap, treat, proof)   seal where Krampus and the jackpot hide in the rival's sack,
+dare (opt-in)   offerDuel(id, trap, treat, proof)   seal where Krampus and the jackpot hide in the rival's sack,     1.17M
                                                     before round 1; your own sack now waits (WaitingForRival)
 cancel          cancelDuel(id)                      withdraw an unaccepted dare: the sack plays as a normal solo game
-accept          acceptDuel(id, trap, treat, proof)  seal the challenger's layout: their 4 gifts rewritten from     mock 2.42M
+accept          acceptDuel(id, trap, treat, proof)  seal the challenger's layout: their 4 gifts rewritten from       9.61M
                                                     their draws; a new game reusing the 12 elf-gift handles, the
                                                     thresholds and the base draws, with the challenger's sealed layout
-round × 4       playRound(id, reach, plan, proof)   guest + 3 elves, leader argmax, elf whisper, ambush bits       mock ~4.2M
-open            openSack(id)                        encrypted argmax → winner public-decryptable; confidential      mock 0.93M
+round × 4       playRound(id, reach, plan, proof)   guest + 3 elves, leader argmax, elf whisper, ambush bits         8.4–10.1M
+open            openSack(id)                        encrypted argmax → winner public-decryptable; confidential        1.5–2.7M
                                                     payout; private recap (hiding places, rank, ambushes)
-crown           crown(id, seat, kmsProof)           FHE.checkSignatures, once per game
+crown           crown(id, seat, kmsProof)           FHE.checkSignatures, once per game                                0.37M
 dare result     (2nd openSack judges it)            FHE.gt / FHE.lt of the two hauls, a tie → FHE.randEbool coin
-                settleDuel(id, outcome, kmsProof)   FHE.checkSignatures, 30 cUSDT to the winner (5 prizes a day per address)
+                settleDuel(id, outcome, kmsProof)   FHE.checkSignatures, 30 cUSDT to the winner (5 prizes a day)      1.61M
                 voidDuel(id)                        anyone, 6 h after the accept; a forfeit only if the other side started
-reveal (opt-in) revealSack(id)                      full history, thresholds, hauls and hiding places public-decryptable
+reveal (opt-in) revealSack(id)                      full history, thresholds, hauls and hiding places public-decryptable  6.9M
 ```
 
-Gas figures are from the FHEVM mock. Sepolia receipts run 2.4–4.2× higher (on v7, `newGame` used 10.58M gas), and every
-function stays under the EIP-7825 per-transaction cap of 16,777,216 on Sepolia.
+Gas figures are Sepolia receipts on v7 (from the CLI logs in [`deployments-public/`](contracts/deployments-public/)).
+The largest, `newGame` at 10.58M, is 63% of the EIP-7825 per-transaction cap of 16,777,216. The FHEVM mock reports
+2.4–4.2× less, so the mock's gas test is a sanity check only.
 
 **Rules.** Gifts: coal 0, small +2, big +5, jackpot +15. A slot is Krampus when its draw `r < 2 + round`; otherwise
 coal up to 5, small 6–10, big 11–14, jackpot 15. Pull Krampus without a bell and he takes your whole haul. Staying is
@@ -237,6 +238,28 @@ A losing seat's haul is never decrypted unless its player reveals the sack.
 | v5 | [`0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052`](https://sepolia.etherscan.io/address/0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052) | duels on the same sealed sack, opt-in dares, the attack suite's fixes, the no-key CLI verifier, CI |
 | v4 | [`0xd3cE04d0b3C0A301430A131E715bfa50c616D50c`](https://sepolia.etherscan.io/address/0xd3cE04d0b3C0A301430A131E715bfa50c616D50c) | input proof required for every move; the paid cap counted by fill day |
 | v1–v3 | [v1](https://sepolia.etherscan.io/address/0x534E170c7ACbe555492Cb5e1eB9CF334bA576Ae6) · [v2](https://sepolia.etherscan.io/address/0xB4b758bB8E3Fd7fA055fDbb8fcC218E092F07ADa) · [v3](https://sepolia.etherscan.io/address/0x3204575456Ec1bd0d6f8183632E9746B0B80F835) | the game, the verify page, the burner and drip; the winner's payout tripled under FHE; elves aim at the encrypted leader |
+
+**Dare #3 on v7, played from the CLI with `DARE=3,4 BACK=2,1`** ([full log](contracts/deployments-public/sepolia-v7-duel-3.txt)).
+The challenger sealed Krampus into the rival's gift 3 and the jackpot into gift 4, and their own sack waited: a round
+sent before the accept was refused. The rival accepted and sealed Krampus into the challenger's gift 2 and the jackpot
+into gift 1. The challenger found that jackpot (15), rang the bell on the Krampus in gift 2, reached again and lost the
+haul to a Krampus an elf's bell had dropped into gift 3, then stayed with 1. The rival drew a big gift and a jackpot,
+then stayed by the fire for the last two rounds, so they never met the sealed Krampus in gift 3, and two elf bells aimed
+at those rounds hit a seat that had already left the table. The rival won, 22 to 1. Only "rival won" was made public, until both players chose to reveal their sacks.
+
+| step | who | tx | gas | what only that player saw |
+|---|---|---|---|---|
+| newGame #3 | challenger | [`0xc1002c3c…`](https://sepolia.etherscan.io/tx/0xc1002c3cea2bd0828111fa75cc7c31a837c0622ad1dc66cf703bcd438bdcfac6) | 10.58M | 16 sealed draws |
+| offerDuel #3 | challenger | [`0xd246879c…`](https://sepolia.etherscan.io/tx/0xd246879cd3e04e1d7b021a2864fc806f1f0754657bc7825b1e67c418d4ad08e6) | 1.17M | sealed: Krampus in the rival's gift 3, jackpot in gift 4 |
+| acceptDuel → #7 | rival | [`0x4c84b30e…`](https://sepolia.etherscan.io/tx/0x4c84b30e3a5eb8e4a9d8c7abe2f84c12d975c40ea98f8f17a1727fe5bbc78781) | 9.61M | sealed back: Krampus in the challenger's gift 2, jackpot in gift 1; the 12 elf-gift handles are identical |
+| round 1 | challenger · rival | [`0x80bf8895…`](https://sepolia.etherscan.io/tx/0x80bf8895b27b1e12c364b7ed71323f7cac1823495b51b7fede80005fe27ea7aa) · [`0xd884885c…`](https://sepolia.etherscan.io/tx/0xd884885cd06de7035449ce6030a4ef123020e4412985a2c9b29bf5b63dc87076) | 10.06M | jackpot, haul 15 · big gift, haul 5 |
+| round 2 | challenger · rival | [`0xee68f2ea…`](https://sepolia.etherscan.io/tx/0xee68f2ea26c16182ea76747b7574c16e49d0b2f7225a7580f0d909908b4deb86) · [`0x5ef3d120…`](https://sepolia.etherscan.io/tx/0x5ef3d1207432be42a86e14f146082ab4688cd69babf668d97e84238fc469e48b) | 9.99M · 9.98M | Krampus, bell rang · jackpot, haul 20 |
+| round 3 | challenger · rival | [`0xf34efe18…`](https://sepolia.etherscan.io/tx/0xf34efe18d476c975f75a4db5fd291a932734a8313788f79a058eaadc08fc8af3) · [`0x77505430…`](https://sepolia.etherscan.io/tx/0x775054305b08d5419fac3813fede0b9b1935867778eaa90bd170b546b248e1a6) | 9.99M · 9.98M | Krampus took the sack · stayed, haul 21 |
+| round 4 | challenger · rival | [`0x068010a7…`](https://sepolia.etherscan.io/tx/0x068010a7a8261f97d8e1dcea9267add733c9d53c37284b41b37d6b8f9c1bd7d0) · [`0xdce6daaa…`](https://sepolia.etherscan.io/tx/0xdce6daaa7532410602efd4791d1a6b1055a7f6dde800dfa75ad54149a88fb559) | 8.38M | stayed, haul 1 · stayed, haul 22 |
+| openSack #3 | challenger | [`0xf36bb136…`](https://sepolia.etherscan.io/tx/0xf36bb1361582916676ce128c5350a4bcdb06b04c8ff691a1ba4bc2c9948544e3) | 1.51M | recap: Krampus in gift 2, jackpot in gift 1 (the rival's places); 4th of 4; ambushed in round 3 |
+| openSack #7 (judges the dare) | rival | [`0xda15fe75…`](https://sepolia.etherscan.io/tx/0xda15fe7516cb3fec1f61009d2516ac8d8ac4304b1b3c7d657bb045e36b12b35d) | 2.02M | recap: Krampus in gift 3, jackpot in gift 4 (the challenger's places); 1st of 4 |
+| settleDuel | anyone | [`0x6ddbed44…`](https://sepolia.etherscan.io/tx/0x6ddbed44760ae727f2db5ff1b2e561b6e28e6f0b5ef870c1624e57168063605a) | 1.61M | public: **rival won**, +30 cUSDT; the hauls stay private |
+| revealSack #3 / #7 | each player | [`0xbb31b3fd…`](https://sepolia.etherscan.io/tx/0xbb31b3fd1bb8473c51876c497361a4f18e732efb62626a1ce48fa3d2f94d8023) · [`0x6be367b3…`](https://sepolia.etherscan.io/tx/0x6be367b33ba2d304d05e38e86a46b4c7893b697bc033105f0030ad193fb1451f) | | opt-in; both replays match the chain ([/verify/3](https://krampus.exprmnts.fun/verify/3), [/verify/7](https://krampus.exprmnts.fun/verify/7)) |
 
 Measured on Sepolia (Dec 2026): one FHE transaction 8–70 s depending on load, a user decrypt 3–6 s, a public decrypt ~3 s;
 the one-off 20-value input encryption 20–40 s, done in the background before play.
