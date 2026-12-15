@@ -6,8 +6,10 @@ import type { ZamaSDK } from "@zama-fhe/sdk";
 import { loadBurner, type Burner } from "@/lib/burner";
 import { makeSdk } from "@/lib/sdk";
 import { DUEL_PRIZE, DUEL_WINDOW, SACK_ADDRESS, addrUrl, challengerWon, sackAbi, txUrl, wasTie } from "@/lib/chain";
+import * as C from "@/lib/chain";
 import * as G from "@/lib/game";
 import OpenDares from "./OpenDares";
+import * as Sfx from "@/lib/sfx";
 import { Bell, Coal, Coins, Crown, Elf, Fire, Gift, Guest, Krampus, Lock, OpenGift } from "./Art";
 
 const NAMES = ["You", "Holly", "Tinsel", "Grub"];
@@ -86,6 +88,8 @@ export default function Game() {
   const [pastDuel, setPastDuel] = useState<G.DuelView | null>(null);
   const [copied, setCopied] = useState(false);
   const [offering, setOffering] = useState(false);
+  const [muted, setMutedState] = useState(false);
+  useEffect(() => setMutedState(Sfx.isMuted()), []);
   const settling = useRef(false);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
@@ -292,6 +296,13 @@ export default function Game() {
     }
   }
 
+  // Sound: the decrypted gift when a round is revealed, a fanfare or a sigh at the crown, a chime on a won duel.
+  useEffect(() => { if (phase === "reveal" && lastEvent !== null) Sfx.forEvent(lastEvent); }, [phase, lastEvent]);
+  useEffect(() => { if (phase === "done" && info?.status === 3) (info.winnerSeat === 0 ? Sfx.fanfare : Sfx.sad)(); }, [phase, info?.status, info?.winnerSeat]);
+  useEffect(() => {
+    if (duel?.state === 3 && phase === "done") (C.challengerWon(duel.outcome) === (duel.mine === "challenger") ? Sfx.jackpot : Sfx.sad)();
+  }, [duel?.state, duel?.outcome, phase]);
+
   // While a duel is unresolved after our game, poll; settle it as soon as it is judged.
   useEffect(() => {
     if (!burner || id === null || !duel || duel.rivalId === 0n || duel.state >= 3) return;
@@ -425,6 +436,7 @@ export default function Game() {
             <div className="row between wrapflex" style={{ marginBottom: 12 }}>
               <h3>Sack #{id.toString()} {duel && duel.rivalId > 0n && <span className="badge">duel vs #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()}</span>} <span className="muted small" style={{ fontFamily: "var(--font-body)", fontWeight: 400 }}>{info.status === 1 && info.round < 4 ? `round ${info.round + 1} of 4` : info.status === 1 ? "empty: open it" : info.status === 3 ? "crowned" : "opened"}</span></h3>
               <div className="odds">
+                <button className="odd soundbtn" onClick={() => { const m = !muted; Sfx.setMuted(m); setMutedState(m); if (!m) Sfx.gift(); }} title="Sound effects">{muted ? "sound off" : "sound on"}</button>
                 <span className="odd">Krampus <b>{kOdds}/16</b></span>
                 <span className="odd">coal <b>{6 - kOdds}/16</b></span>
                 <span className="odd">+2 <b>5/16</b></span>
