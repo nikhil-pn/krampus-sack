@@ -103,6 +103,6 @@ async function main() {
       lap(`${name} revealSack #${id} tx ${rc.hash}; replay ok=${rep.ok} hauls=${rep.hauls.join("/")} bells rang=${evs.filter((x) => x === 4).length} krampus took=${evs.filter((x) => x === 5).length} draws=${clear.slice(0, 16).join(",")}`);
     }
   }
-  fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v5"}-duel-${a}.txt`, log.join("\n") + "\n");
+  fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v6"}-duel-${a}.txt`, log.join("\n") + "\n");
 }
 main().catch((e) => { console.error(e); process.exit(1); });
