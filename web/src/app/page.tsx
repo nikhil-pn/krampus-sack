@@ -29,15 +29,17 @@ export default function Home() {
           <div className="card"><Fire size={36} /><h3>Biggest haul wins</h3><p className="muted small">When the sack is empty, the contract finds the biggest haul without decrypting anything and reveals only the winning seat. Your haul is paid to you as confidential cUSDT, <b>tripled if you win</b> (the multiplier is picked under encryption). Gifts: coal 0 · small 2 · big 5 · jackpot 15.</p></div>
         </div>
         <div className="card duel-invite" style={{ marginTop: 16 }}>
-          <div className="row"><Crown size={32} /><h3 style={{ margin: 0 }}>Dare a friend: you hide their Krampus</h3></div>
+          <div className="row"><Crown size={32} /><h3 style={{ margin: 0 }}>Dare a friend: each of you hides Krampus for the other</h3></div>
           <p className="muted small" style={{ marginTop: 8 }}>
             After you fill a sack, pick which of your friend's four gifts hides Krampus and which hides the jackpot, and press
-            "Seal the dare and copy link". Your two choices are encrypted in your browser; your friend plays your sack (same three
-            elves, same elf gifts, same other draws) with your hiding places and learns them only when their own sack is open. Where
-            would you hide him? (Krampus right before the jackpot is the nastiest spot, and the dare leans about 60/40 your way: see SECURITY.md.) Neither of you can decrypt the other's haul.
-            When both sacks are open, the contract compares the two hauls under FHE and reveals only who won; the winner gets +30
-            cUSDT, and equal hauls go to Krampus's coin, an encrypted random bit. Both sacks stay sealed until the duel is settled,
-            or voided an hour after an abandoned accept. No friend at hand? Accept one of the open dares in the lobby.
+            "Seal the dare and copy link". Your sack then waits for them. When your friend accepts, they pick where Krampus and the
+            jackpot hide in yours, and you both play at the same time: same three elves, same elf gifts, same other draws, each of you
+            against the hiding places the other chose. Every choice is encrypted in the browser: neither of you sees the other's
+            hiding places (until your own sack is open) or the other's haul (ever). When both sacks are open, the contract compares the
+            two hauls under FHE and reveals only who won; the winner gets +30 cUSDT (at most 5 dare prizes a day), and equal hauls go
+            to Krampus's coin, an encrypted random bit. Nobody accepted yet? Cancel the dare and play your sack alone. Both sacks stay
+            sealed until the dare is settled, or voided 6 hours after an abandoned accept. No friend at hand? Accept one of the open
+            dares in the lobby.
           </p>
         </div>
         <div className="card" style={{ marginTop: 16 }}>
@@ -52,7 +54,7 @@ export default function Home() {
               <tr><td>jackpot +15 (15)</td><td colSpan={4}>1/16</td></tr>
             </tbody>
           </table>
-          <p className="tiny muted">These odds hold for every elf gift and for two of your four gifts; your other two are the hidden sure Krampus and the sure jackpot (house places: one 8-bit FHE draw mod 12, each of the 12 placements 21 or 22 in 256; in a dare, your challenger's choice). A re-planted Krampus overwrites the target gift. The bound 16 is a power of two, so the draw has no modulo bias.</p>
+          <p className="tiny muted">These odds hold for every elf gift and for two of your four gifts; your other two are the hidden sure Krampus and the sure jackpot (house places: one 8-bit FHE draw mod 12, each of the 12 placements 21 or 22 in 256; in a dare, your rival's choice). A re-planted Krampus overwrites the target gift. The bound 16 is a power of two, so the draw has no modulo bias.</p>
         </div>
       </section>
 
