@@ -155,6 +155,23 @@ export default function Game() {
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
 
+  // A dare link (/?duel=N) is about the table, not the hero: go straight to it while the burner boots.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("duel")) document.getElementById("table")?.scrollIntoView({ block: "start" });
+  }, []);
+  // ...then to the "You have been dared" card as soon as it is there (also after a lobby Accept).
+  const inviteRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (phase === "lobby" && invite?.ok) inviteRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [phase, invite?.ok, invite?.id]);
+  // A reload mid-game (or on the crown) resumes on the table, not the hero.
+  const booted = useRef(false);
+  useEffect(() => {
+    if (phase === "boot" || booted.current) return;
+    booted.current = true;
+    if (phase !== "lobby") document.getElementById("table")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [phase]);
+
   const addTx = useCallback((gid: bigint, t: Tx) => {
     setTxs((prev) => { const next = [...prev, t]; localStorage.setItem(txKey(gid), JSON.stringify(next)); return next; });
   }, []);
@@ -528,7 +545,7 @@ export default function Game() {
               another the jackpot, and nobody can see which. Everything in the sack, every elf decision and every haul is encrypted on-chain.
             </p>
             {invite?.ok && (
-              <div className="card duel-invite">
+              <div className="card duel-invite" ref={inviteRef}>
                 <h3>You have been dared</h3>
                 <p className="muted small">
                   <span className="mono">{short(invite.guest)}</span> sealed a dare on sack #{invite.id.toString()} and is waiting for a rival: they hid Krampus and the
