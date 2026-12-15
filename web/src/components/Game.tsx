@@ -7,6 +7,7 @@ import { loadBurner, type Burner } from "@/lib/burner";
 import { makeSdk } from "@/lib/sdk";
 import { DUEL_PRIZE, DUEL_WINDOW, SACK_ADDRESS, addrUrl, challengerWon, sackAbi, txUrl, wasTie } from "@/lib/chain";
 import * as G from "@/lib/game";
+import OpenDares from "./OpenDares";
 import { Bell, Coal, Coins, Crown, Elf, Fire, Gift, Guest, Krampus, Lock, OpenGift } from "./Art";
 
 const NAMES = ["You", "Holly", "Tinsel", "Grub"];
@@ -384,6 +385,7 @@ export default function Game() {
               </div>
             )}
             {invite && !invite.ok && invite.reason && <p className="small muted">Duel link: {invite.reason}.</p>}
+            {!invite?.ok && <OpenDares me={burner?.account.address} onAccept={(cid) => onStart(cid)} disabled={!burner} />}
             {pastDuel && (
               <p className="small">Your last sack is in a duel ({pastDuel.state === 3 ? "settled" : pastDuel.state === 4 ? "voided" : pastDuel.state === 2 ? "judged, waiting to be settled" : "your rival is still playing"}). <Link href={`/duel/${pastDuel.challengeId}`}>Open the duel</Link></p>
             )}

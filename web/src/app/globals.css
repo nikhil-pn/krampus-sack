@@ -161,3 +161,8 @@ table.t th { color: var(--muted); font-weight: 600; }
 .big-num { font-size: 34px; font-weight: 800; color: var(--gold); line-height: 1.1; }
 .cols.two { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 860px) { .cols.two { grid-template-columns: 1fr; } }
+
+/* open dares in the lobby */
+.dares { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.dares li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.18); }
