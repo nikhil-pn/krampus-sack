@@ -3,10 +3,10 @@
 ## This project: Krampus Sack
 
 Krampus Sack is a push-your-luck gift game on Sepolia, built on the Zama Protocol (FHEVM). A guest and three elves draw
-from a sack of 16 encrypted gifts over 4 rounds. The guest's four gifts always hide one sure Krampus and one sure
-jackpot, placed inside FHE. The elves decide inside FHE and aim Krampus at whoever leads. Only the winning seat is ever
+from a sack of 16 encrypted gifts over 4 rounds. The guest's four gifts always hide one sure Krampus and one
+jackpot, placed inside FHE (an elf's bell can still drop Krampus on top of the jackpot). The elves decide inside FHE and aim Krampus at whoever leads. Only the winning seat is ever
 decrypted, with a KMS proof checked on-chain, and payouts are confidential cUSDT (ERC-7984). In a sealed dare, two
-players each hide Krampus and the jackpot in the other's copy of the same sack, and only who won is made public.
+players each hide Krampus and the jackpot in the other's copy of the same sack, and only who won (or a tie) is made public.
 
 Read these first:
 
