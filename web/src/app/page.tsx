@@ -29,6 +29,13 @@ export default function Home() {
         <GameClient />
       </section>
 
+      <section className="section" id="demo">
+        <h2>Demo</h2>
+        <div className="card" style={{ padding: 12 }}>
+          <video src="/krampus-demo.mp4" controls preload="metadata" playsInline style={{ width: "100%", borderRadius: 12, display: "block" }} />
+        </div>
+      </section>
+
       <section className="section" id="how">
         <h2>How to play</h2>
         <div className="cols">

@@ -7,6 +7,7 @@ export function Topbar() {
     <header className="topbar-shell">
       <div className="topbar">
         <nav className="nav left" aria-label="About the game">
+          <Link href="/#demo">Demo</Link>
           <Link href="/#how">How to play</Link>
           <Link href="/#why">Why encrypted</Link>
         </nav>
