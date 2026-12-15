@@ -40,7 +40,7 @@ at the new address, re-run the CLI games and regenerate `docs/PROOF.md`. Never e
 | Deploy + fund the treasury | `scripts/deploy.ts` | `DEPLOYER_PRIVATE_KEY=… npx hardhat run scripts/deploy.ts --network sepolia` |
 | Full solo games on Sepolia (or open dares with `OFFER=1`) | `scripts/smoke.ts` | `DEPLOYER_PRIVATE_KEY=… GAMES=3 npx hardhat run scripts/smoke.ts --network sepolia` |
 | A full dare between two wallets | `scripts/duel.ts` | `DEPLOYER_PRIVATE_KEY=… RIVAL_PRIVATE_KEY=… DARE=2,4 BACK=1,3 npx hardhat run scripts/duel.ts --network sepolia` |
-| The lobby keeper (keeps 3 dares open) | `scripts/keeper.ts` | `KEEPER_PRIVATE_KEY=… npx hardhat run scripts/keeper.ts --network sepolia` |
+| The lobby keeper (keeps up to 3 dares open) | `scripts/keeper.ts` | `KEEPER_PRIVATE_KEY=… npx hardhat run scripts/keeper.ts --network sepolia` |
 | Verify a revealed game, no key | `scripts/verify.ts` | `GAME=<id> npx hardhat run scripts/verify.ts --network sepolia` |
 | Rebuild `docs/PROOF.md` from events, no key | `scripts/proof.ts` | `npx hardhat run scripts/proof.ts --network sepolia` |
 | Web app (Next.js 16, `@zama-fhe/sdk` 3.9.2, viem) | `web/` | (from `web/`) `npm run dev` → http://localhost:3460 |
