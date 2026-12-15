@@ -96,6 +96,12 @@ contract KrampusSack is ZamaEthereumConfig {
         ebool[4] bell;
         euint8 whisper; // seat of the leading elf, readable by the guest only
         euint8 winner; // encrypted argmax over hauls
+        // Hiding places: one of the guest's four gifts is a sure Krampus, another a sure jackpot.
+        euint8[4] base; // the guest's four draws before the hiding places were written (contract only)
+        euint8 trap; // round 0..3 whose guest gift is Krampus (house-drawn, or sealed by a duel challenger)
+        euint8 treat; // round 0..3, never the trap's, whose guest gift is the jackpot
+        euint8 rank; // the guest's place at the table, 1..4 (private recap at openSack)
+        euint8 ambush; // bit r set: an elf's bell put Krampus into the guest's gift in round r
     }
 
     IERC7984 public immutable token;
@@ -119,6 +125,8 @@ contract KrampusSack is ZamaEthereumConfig {
         DuelState state;
         uint8 outcome; // DUEL_* once Settled
         euint8 result; // encrypted comparison of the two hauls
+        euint8 trap; // the challenger's sealed hiding places for the rival's copy
+        euint8 treat;
     }
 
     /// @dev Keyed by the challenger's game id. A sack can be duelled once.
@@ -153,6 +161,7 @@ contract KrampusSack is ZamaEthereumConfig {
     error EmptyProof();
     error NotOffered();
     error TooEarly();
+    error AlreadyOffered();
 
     constructor(IERC7984 token_) {
         token = token_;
@@ -165,21 +174,67 @@ contract KrampusSack is ZamaEthereumConfig {
         id = _fill(msg.sender, 0);
     }
 
-    /// @notice Offer your sack as a duel: one friend may then accept it and play the same sealed sack.
-    /// Only the guest can offer, any time before the sack is revealed. Offering twice is a no-op.
-    function offerDuel(uint256 id) external {
+    /// @notice Offer your sack as a sealed dare: choose, encrypted, which of the rival's four gifts
+    /// hides Krampus (`trapIn`) and which hides the jackpot (`treatIn`), rounds 0..3. Values are
+    /// reduced mod 4 and the jackpot is moved one gift on if both were put in the same gift.
+    /// The rival gets your elves, your elves' gifts and your other draws, with your hiding places,
+    /// and learns them only when their own sack is open. Guest only, once, before the sack is revealed.
+    function offerDuel(uint256 id, externalEuint8 trapIn, externalEuint8 treatIn, bytes calldata proof) external {
         Game storage g = _games[id];
         if (g.guest != msg.sender) revert NotYourGame();
         if (challengeOf[id] != 0) revert DuelTaken(); // a rival's game can't be duelled again
         if (g.sackRevealed) revert SackPublic();
-        if (duelOffered[id]) return;
+        if (duelOffered[id]) revert AlreadyOffered();
+        if (proof.length == 0) revert EmptyProof();
+        (euint8 trap, euint8 treat) = _normalise(FHE.fromExternal(trapIn, proof), FHE.fromExternal(treatIn, proof));
+        FHE.allow(trap, msg.sender);
+        FHE.allow(treat, msg.sender);
+        Duel storage d = _duels[id];
+        d.trap = trap;
+        d.treat = treat;
         duelOffered[id] = true;
         emit DuelOffered(id, msg.sender);
     }
 
-    /// @notice Accept a duel: play the exact same sealed sack as game `challengeId` (same 16 draws,
-    /// same three elf temperaments). Neither of you can decrypt the other's haul. When both sacks
-    /// are open, the hauls are compared under FHE and only the duel's outcome is made public.
+    /// @dev Positions 0..3, never equal: trap & 3; treat & 3, moved to (trap + 1) & 3 on a clash.
+    function _normalise(euint8 trap, euint8 treat) internal returns (euint8, euint8) {
+        trap = FHE.and(trap, uint8(3));
+        treat = FHE.and(treat, uint8(3));
+        treat = FHE.select(FHE.eq(treat, trap), FHE.and(FHE.add(trap, uint8(1)), uint8(3)), treat);
+        FHE.allowThis(trap);
+        FHE.allowThis(treat);
+        return (trap, treat);
+    }
+
+    /// @dev House hiding places for a fresh sack: one of the 12 ordered (trap, treat) pairs from a
+    /// single 8-bit draw mod 12 (each pair 21 or 22 in 256, within 0.3 points of uniform).
+    function _houseLayout() internal returns (euint8 trap, euint8 treat) {
+        euint8 pair = FHE.rem(FHE.randEuint8(), uint8(12));
+        trap = FHE.div(pair, uint8(3));
+        treat = FHE.and(FHE.add(FHE.add(trap, FHE.rem(pair, uint8(3))), uint8(1)), uint8(3));
+        FHE.allowThis(trap);
+        FHE.allowThis(treat);
+    }
+
+    /// @dev Oblivious write of the guest's four gifts: all four are rewritten from `base`, the trap's
+    /// becomes Krampus (0) and the treat's the jackpot (15). Nobody gains access to `base`.
+    function _hide(Game storage g, euint8 trap, euint8 treat) internal {
+        euint8 k = FHE.asEuint8(0);
+        euint8 j = FHE.asEuint8(JACKPOT);
+        for (uint256 r = 0; r < ROUNDS; r++) {
+            euint8 v = FHE.select(FHE.eq(trap, uint8(r)), k, FHE.select(FHE.eq(treat, uint8(r)), j, g.base[r]));
+            FHE.allowThis(v);
+            g.slots[r * SEATS] = v;
+            g.origin[r * SEATS] = v;
+        }
+        g.trap = trap;
+        g.treat = treat;
+    }
+
+    /// @notice Accept a sealed dare: play game `challengeId`'s sack (same 12 elf gifts, same three elf
+    /// temperaments, same other draws) with the challenger's sealed hiding places for Krampus and the
+    /// jackpot. Neither of you can decrypt the other's haul. When both sacks are open, the hauls are
+    /// compared under FHE and only the duel's outcome is made public.
     /// One rival per sack; a rival's game can't be duelled again; a revealed sack can't be duelled.
     function acceptDuel(uint256 challengeId) external returns (uint256 id) {
         Game storage c = _games[challengeId];
@@ -195,8 +250,9 @@ contract KrampusSack is ZamaEthereumConfig {
         emit DuelAccepted(challengeId, id, c.guest, msg.sender);
     }
 
-    /// @dev New game for `guest`. copyFrom == 0: fresh random draws; otherwise reuse that game's
-    /// original draws and elf thresholds (the handles stay contract-only, nobody gains access).
+    /// @dev New game for `guest`. copyFrom == 0: fresh random draws and house hiding places; otherwise
+    /// reuse that game's elf draws, its guest draws before hiding, its elf thresholds, and the
+    /// challenger's sealed hiding places (the handles stay contract-only, nobody gains access).
     function _fill(address guest, uint256 copyFrom) internal returns (uint256 id) {
         id = ++gameCount;
         Game storage g = _games[id];
@@ -211,10 +267,20 @@ contract KrampusSack is ZamaEthereumConfig {
                 r = FHE.randEuint8(16); // power-of-two bound: unbiased 0..15
                 FHE.allowThis(r);
             } else {
-                r = src.origin[i];
+                r = i % SEATS == 0 ? src.base[i / SEATS] : src.origin[i];
             }
-            g.slots[i] = r;
-            g.origin[i] = r;
+            if (i % SEATS == 0) {
+                g.base[i / SEATS] = r; // the guest's gift is written by _hide below
+            } else {
+                g.slots[i] = r;
+                g.origin[i] = r;
+            }
+        }
+        if (copyFrom == 0) {
+            (euint8 trap, euint8 treat) = _houseLayout();
+            _hide(g, trap, treat);
+        } else {
+            _hide(g, _duels[copyFrom].trap, _duels[copyFrom].treat);
         }
         euint8 zero = FHE.asEuint8(0);
         ebool yes = FHE.asEbool(true);
@@ -409,6 +475,7 @@ contract KrampusSack is ZamaEthereumConfig {
         FHE.makePubliclyDecryptable(winner);
         g.winner = winner;
         g.status = Status.Opened;
+        _recap(g);
 
         // confidential payout: haul × 1 cUSDT, × WIN_MULTIPLIER if the guest won. The multiplier
         // is selected under FHE from the encrypted winner, so the amount is never in the clear.
@@ -430,6 +497,30 @@ contract KrampusSack is ZamaEthereumConfig {
 
         emit SackOpened(id, msg.sender, FHE.toBytes32(winner), paid);
         _judgeDuel(id);
+    }
+
+    /// @dev Private recap for the guest, readable only by them: where Krampus and the jackpot were
+    /// hidden, their place at the table (1 + elves strictly ahead), and in which rounds an elf's
+    /// bell put Krampus into their gift (an ambush: the drawn slot differs from the original draw).
+    function _recap(Game storage g) internal {
+        euint8 one = FHE.asEuint8(1);
+        euint8 zero = FHE.asEuint8(0);
+        euint8 rank = one;
+        for (uint256 s = 1; s < SEATS; s++) rank = FHE.add(rank, FHE.select(FHE.gt(g.haul[s], g.haul[0]), one, zero));
+        euint8 ambush = zero;
+        for (uint256 r = 0; r < ROUNDS; r++) {
+            ebool hit = FHE.ne(g.origin[r * SEATS], g.slots[r * SEATS]);
+            ambush = FHE.add(ambush, FHE.select(hit, FHE.asEuint8(uint8(1 << r)), zero));
+        }
+        address guest = g.guest;
+        FHE.allowThis(rank);
+        FHE.allowThis(ambush);
+        FHE.allow(rank, guest);
+        FHE.allow(ambush, guest);
+        FHE.allow(g.trap, guest);
+        FHE.allow(g.treat, guest);
+        g.rank = rank;
+        g.ambush = ambush;
     }
 
     /// @dev If `id` is half of a duel and the other sack is already open, compare the two hauls
@@ -534,6 +625,8 @@ contract KrampusSack is ZamaEthereumConfig {
             FHE.makePubliclyDecryptable(g.haul[s]);
             if (s > 0) FHE.makePubliclyDecryptable(g.threshold[s]);
         }
+        FHE.makePubliclyDecryptable(g.trap);
+        FHE.makePubliclyDecryptable(g.treat);
         emit SackRevealed(id, msg.sender);
     }
 
@@ -565,6 +658,22 @@ contract KrampusSack is ZamaEthereumConfig {
     ) external view returns (uint256 rival, DuelState state, uint8 outcome, euint8 result) {
         Duel storage d = _duels[challengeId];
         return (d.rival, d.state, d.outcome, d.result);
+    }
+
+    /// @notice Hiding places and private recap of a game: trap and treat rounds (guest after openSack,
+    /// everyone after revealSack), rank and ambush bits (guest after openSack).
+    function recapHandles(
+        uint256 id
+    ) external view returns (euint8 trap, euint8 treat, euint8 rank, euint8 ambush) {
+        Game storage g = _games[id];
+        return (g.trap, g.treat, g.rank, g.ambush);
+    }
+
+    /// @notice The hiding places a challenger sealed for the rival's copy (the challenger can always
+    /// decrypt them; the rival from their own openSack on, through the rival game's recapHandles).
+    function dareHandles(uint256 challengeId) external view returns (euint8 trap, euint8 treat) {
+        Duel storage d = _duels[challengeId];
+        return (d.trap, d.treat);
     }
 
     function winnerHandle(uint256 id) external view returns (euint8) {
