@@ -70,8 +70,8 @@ table and the ACL (who can decrypt what) are in the [README](README.md#why-it-ha
 | Claim | Evidence |
 |---|---|
 | Live on Sepolia v7 with a funded treasury (1,000,000 test cUSDT) | [`deployments-public/sepolia.json`](contracts/deployments-public/sepolia.json), [Live on Sepolia](README.md#live-on-sepolia) |
-| Full solo games and dares played on v7 from the CLI and the browser: filled, played, opened, crowned, settled and revealed | [docs/PROOF.md](docs/PROOF.md) (generated from the contract's events by [`scripts/proof.ts`](contracts/scripts/proof.ts)); CLI logs in [`deployments-public/`](contracts/deployments-public/) |
-| Every transaction stays under the EIP-7825 per-transaction gas cap on Sepolia | the CLI logs in [`deployments-public/`](contracts/deployments-public/) print each transaction's gas; test `DEFENCE: every transaction fits under the EIP-7825 per-tx gas cap…` |
+| Full solo games and dares played on v7 from the CLI and the browser: filled, played, opened, crowned, settled and revealed | [docs/PROOF.md](docs/PROOF.md) (generated from the contract's events by [`scripts/proof.ts`](contracts/scripts/proof.ts)); CLI logs in [`deployments-public/`](contracts/deployments-public/); one v7 dare, step by step with each transaction, in the [README](README.md#live-on-sepolia) ([log](contracts/deployments-public/sepolia-v7-duel-3.txt)) |
+| Every transaction stays under the EIP-7825 per-transaction gas cap on Sepolia: on v7 the largest is `newGame` at 10.58M of 16.78M, a round is 8.4–10.1M, `acceptDuel` 9.61M | the CLI logs in [`deployments-public/`](contracts/deployments-public/) print each transaction's gas; test `DEFENCE: every transaction fits under the EIP-7825 per-tx gas cap…` |
 | Seven versions deployed during the event; each earlier contract and its games are kept | [versions table](README.md#live-on-sepolia) |
 
 ## Demo quality
