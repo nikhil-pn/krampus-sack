@@ -69,7 +69,7 @@ export default function Home() {
               <tr><td>jackpot +15 (15)</td><td colSpan={4}>1/16</td></tr>
             </tbody>
           </table></div>
-          <p className="tiny muted">These odds hold for every elf gift and for two of your four gifts; your other two are the hidden sure Krampus and the sure jackpot (house places: one 8-bit FHE draw mod 12, each of the 12 placements 21 or 22 in 256; in a dare, your rival's choice). A re-planted Krampus overwrites the target gift. The bound 16 is a power of two, so the draw has no modulo bias.</p>
+          <p className="tiny muted">These odds hold for every elf gift and for two of your four gifts; your other two are the hidden sure Krampus and the jackpot (an elf's bell can still drop Krampus on it; house places: one 8-bit FHE draw mod 12, each of the 12 placements 21 or 22 in 256; in a dare, your rival's choice). A re-planted Krampus overwrites the target gift. The bound 16 is a power of two, so the draw has no modulo bias.</p>
         </div>
       </section>
 
