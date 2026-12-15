@@ -8,7 +8,7 @@ const SEAT = ["the guest", "Holly", "Tinsel", "Grub"];
 const OUTCOME = ["challenger won", "tie, Krampus's coin to the challenger", "rival won", "tie, Krampus's coin to the rival"];
 const tx = (h: string, label: string) => `[${label}](https://sepolia.etherscan.io/tx/${h})`;
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-// The lobby keeper (scripts/keeper.ts) keeps dares open from this wallet so a visitor alone can always play one.
+// The lobby keeper (scripts/keeper.ts) keeps dares open from this wallet so a visitor alone can usually play one.
 const KEEPER = "0x4A1F8d7c1D94667A57c78358aA517484f22C48e1".toLowerCase();
 
 async function main() {
@@ -70,7 +70,7 @@ async function main() {
   out.push(`Generated from the contract's own events by [\`contracts/scripts/proof.ts\`](../contracts/scripts/proof.ts) at block ${head} (${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC). Re-run it with no key: \`npx hardhat run scripts/proof.ts --network sepolia\`.`, "");
   out.push(`- Contract v7: [\`${dep.KrampusSack}\`](https://sepolia.etherscan.io/address/${dep.KrampusSack}), deployed in ${tx(dep.deployTx, "this transaction")} (block ${dep.deployBlock}); treasury funded with 1,000,000 test cUSDT in ${tx(dep.treasuryTx, "this transaction")}. Source verified on [Sourcify](https://repo.sourcify.dev/11155111/${dep.KrampusSack}) (a "match": with \`bytecodeHash: "none"\` an exact match is not possible) and [Blockscout](https://eth-sepolia.blockscout.com/address/${dep.KrampusSack}?tab=contract).`);
   out.push(`- **${gs.length} games** from ${guests} addresses, ${crowned.length} crowned (guest ${guestWins} : elves ${crowned.length - guestWins}), ${gs.filter((g) => g.reveal).length} revealed for public replay, **${ds.length} dares accepted** (${ds.filter((d) => d.settle).length} settled${ds.filter((d) => d.voided).length ? `, ${ds.filter((d) => d.voided).length} voided` : ""}), ${waiting} open dare${waiting === 1 ? "" : "s"} waiting for a rival, ${txCount} transactions that emitted game events.`);
-  out.push(`- Games marked "lobby keeper" come from [\`scripts/keeper.ts\`](../contracts/scripts/keeper.ts): a script, not a person, that keeps dares open so a visitor alone can play one. It reaches until it has found its jackpot and met its Krampus and aims its bell at the leading elf; it sees only what any player sees.`);
+  out.push(`- Games marked "lobby keeper" come from [\`scripts/keeper.ts\`](../contracts/scripts/keeper.ts): a script, not a person, that keeps up to three dares open so a visitor alone can usually play one. It reaches until it has found its jackpot and met its Krampus and aims its bell at the leading elf; it sees only what any player sees.`);
   out.push(`- Hauls and payouts are not in this table: they are encrypted. Only the crowned seat, the duel outcome and (after a reveal) a game's full history are public.`, "");
 
   out.push("## Games", "");
