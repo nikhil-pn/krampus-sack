@@ -210,6 +210,8 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
   it("a tie goes to Krampus's coin: both stay by the fire all night (haul 4 each), the coin's winner gets the prize", async () => {
     const seen = new Set<number>();
     for (let i = 0; i < 6 && seen.size < 2; i++) {
+      // v7 pays at most 5 duel prizes per address per day: start a new day before the 5th tie
+      if (i === 4) { await ethers.provider.send("evm_increaseTime", [86_400]); await ethers.provider.send("evm_mine", []); }
       const a = await newGame(ctx, alice);
       const b = await accept(ctx, bob, a);
       await finish(ctx, alice, a, STAY);

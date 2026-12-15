@@ -254,8 +254,10 @@ describe("Hiding places, sealed dares and the private recap", function () {
     expect(replay(rb.origin, rb.events, rb.plans, rb.thresholds, rb.hauls).ok).to.equal(true);
     for (let i = 0; i < SLOTS; i++) if (i % 4) expect(ra.origin[i]).to.equal(rb.origin[i]); // same 12 elf gifts
     expect(ra.thresholds).to.deep.equal(rb.thresholds); // same three elves
-    // the two guests' other gifts are the same draws too (only the hiding places differ)
-    for (let r = 0; r < 4; r++) if (![0, 1, 2, 3].includes(r) || (r !== ra.trap && r !== ra.treat && r !== rb.trap && r !== rb.treat)) expect(ra.origin[4 * r]).to.equal(rb.origin[4 * r]);
+    // the published outcome matches the two revealed hauls (0 challenger won, 2 rival won, 1/3 a tie on the coin)
+    const outcome = Number(Object.values(pub.clearValues)[0]);
+    const [hc, hr] = [ra.hauls[0], rb.hauls[0]];
+    expect(hc > hr ? [0] : hc < hr ? [2] : [1, 3]).to.include(outcome);
   });
 
   it("house places, dare and recap stay inside the gas cap (newGame, acceptDuel, openSack)", async function () {
