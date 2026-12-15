@@ -137,6 +137,7 @@ export default function Game() {
   const [lastSack, setLastSack] = useState<{ id: bigint; duelOpen: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const [offering, setOffering] = useState<"" | "encrypting" | "sealing">("");
+  const [offerStart, setOfferStart] = useState(0);
   const [dare, setDare] = useState<G.Layout>(randomLayout);
   /** What this player sealed for the other one: the challenger's dare, or the rival's hiding places in the challenger's sack. */
   const [sealedDare, setSealedDare] = useState<G.Layout | null>(null);
@@ -447,7 +448,7 @@ export default function Game() {
   async function copyChallenge() {
     if (!burner || id === null || !duel || offering) return;
     if (!duel.offered) {
-      setOffering("encrypting");
+      setOffering("encrypting"); setOfferStart(Date.now());
       try {
         const t = setTimeout(() => setOffering("sealing"), 9000);
         const hash = await G.offerDuel(sdkRef.current!, burner, id, dare.trap, dare.treat);
@@ -479,7 +480,15 @@ export default function Game() {
     <p className={compact ? "tiny muted" : "small muted"} style={{ margin: "0 0 8px" }}>
       {sealedDare ? <>Dare sealed: Krampus in their gift <b>{sealedDare.trap + 1}</b>, the jackpot in gift <b>{sealedDare.treat + 1}</b>. Only you can read this until their sack is open.</> : "Dare sealed. Send the link."}
     </p>
-  ) : <HidePicker value={dare} onChange={setDare} disabled={!!offering} compact={compact} />;
+  ) : <>
+    <HidePicker value={dare} onChange={setDare} disabled={!!offering} compact={compact} />
+    {offering && (
+      <div className="wait small" style={{ marginBottom: 10 }}><div className="spinner" />
+        <div>{offering === "encrypting" ? "Encrypting your hiding places in this browser…" : "Sealing the dare on Sepolia…"} <span className="muted">{Math.max(0, Math.round((now - offerStart) / 1000))}s elapsed</span>
+          <div className="tiny muted">This usually takes 1–2 minutes: encrypting in your browser, then the network. Nothing is stuck.</div></div>
+      </div>
+    )}
+  </>;
 
   async function onVoidDuel() {
     if (!burner || id === null || !duel) return;
@@ -584,7 +593,11 @@ export default function Game() {
             <div className="spinner" />
             <div>
               <div className="small muted" style={{ marginBottom: 4, fontStyle: "italic" }}>{BANTER[Math.floor(secs / 5) % BANTER.length]}</div>
-              <div><b>{phase === "filling" ? (fillDuel ? "Accepting the dare" : "Filling the sack") : phase === "sending" || phase === "peeking" ? `Round ${round + (phase === "sending" ? 1 : 0)}: hands in the sack` : "Opening the sack"}</b> <span className="muted small">{secs}s</span></div>
+              <div><b>{phase === "filling" ? (fillDuel ? "Accepting the dare" : "Filling the sack") : phase === "sending" || phase === "peeking" ? `Round ${round + (phase === "sending" ? 1 : 0)}: hands in the sack` : "Opening the sack"}</b> <span className="muted small">{secs}s elapsed</span></div>
+              <div className="small muted" style={{ marginTop: 2 }}>{phase === "filling"
+                ? (fillDuel ? "This usually takes 1–2 minutes (up to 3 when Sepolia is busy): encrypting in your browser, then the network. Nothing is stuck." : "This usually takes under 2 minutes: encrypting in your browser, then the network. Nothing is stuck.")
+                : phase === "sending" || phase === "peeking" ? "This usually takes 10–40 seconds: one Sepolia transaction, then decrypting your gift for your key only."
+                : "This usually takes 1–2 minutes: a Sepolia transaction, then the KMS proof of the winning seat."}</div>
               <ul className="steps">
                 {phase === "filling" && !fillDuel && <>
                   <li className={step > 0 ? "done" : "now"}>Seal your 20 possible moves (encrypted in this browser, one proof)</li>
