@@ -103,3 +103,9 @@ export function replay(origin: number[], events: number[], plans: number[], thre
     steps, hauls: haul, winner, mismatches, elvesChecked: !!thresholds, haulMismatches, planMismatches,
   };
 }
+
+/** Hiding places (v6): the guest's gift in round `trap` must be Krampus (drawn as 0) and in round `treat`
+ *  the jackpot (15); trap and treat are distinct rounds 0..3. `origin` is the 16 original draws. */
+export function checkLayout(origin: number[], trap: number, treat: number): boolean {
+  return trap >= 0 && trap < 4 && treat >= 0 && treat < 4 && trap !== treat && origin[4 * trap] === 0 && origin[4 * treat] === 15;
+}

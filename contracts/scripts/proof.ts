@@ -12,6 +12,7 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 async function main() {
   const dep = JSON.parse(fs.readFileSync(`deployments-public/${network.name}.json`, "utf8"));
   const sack: any = await ethers.getContractAt("KrampusSack", dep.KrampusSack);
+  const prize = String(await sack.DUEL_PRIZE());
   const head = await ethers.provider.getBlockNumber();
   const all: any[] = [];
   for (let from = dep.deployBlock; from <= head; from += 40_000) {
@@ -68,7 +69,7 @@ async function main() {
     out.push("| Duel | Offer | Accept | Outcome (KMS-verified) | Settle | Page |");
     out.push("|---|---|---|---|---|---|");
     for (const d of ds) {
-      const res = d.voided ? `voided (${tx(d.voided, "tx")})` : d.settle ? `**${OUTCOME[d.outcome!]}**${d.winner && !/^0x0+$/.test(d.winner) ? ` → \`${short(d.winner)}\` +15 cUSDT` : ""}` : d.judged ? "judged, not settled yet" : "in play";
+      const res = d.voided ? `voided (${tx(d.voided, "tx")})` : d.settle ? `**${OUTCOME[d.outcome!]}**${d.winner && !/^0x0+$/.test(d.winner) ? ` → \`${short(d.winner)}\` +${prize} cUSDT` : ""}` : d.judged ? "judged, not settled yet" : "in play";
       out.push(`| #${d.cid} vs #${d.rid} | ${d.offer ? tx(d.offer, "offer") : "–"} | ${tx(d.accept!, "accept")} | ${res} | ${d.settle ? tx(d.settle, "settle") : "–"} | [/duel/${d.cid}](https://krampus-sack.vercel.app/duel/${d.cid}) |`);
     }
     out.push("");

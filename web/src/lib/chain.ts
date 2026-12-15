@@ -1,9 +1,9 @@
 import { defineChain, parseAbi } from "viem";
 import { sepolia as viemSepolia } from "viem/chains";
 
-export const SACK_ADDRESS = (process.env.NEXT_PUBLIC_SACK_ADDRESS || "0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052") as `0x${string}`;
+export const SACK_ADDRESS = (process.env.NEXT_PUBLIC_SACK_ADDRESS || "0xA991EB979262100FE12F1D9f29A101c78212eA7b") as `0x${string}`;
 /** Block of the contract's deployment: the hall of crowns reads events from here. */
-export const SACK_DEPLOY_BLOCK = BigInt(process.env.NEXT_PUBLIC_SACK_DEPLOY_BLOCK || "12339656");
+export const SACK_DEPLOY_BLOCK = BigInt(process.env.NEXT_PUBLIC_SACK_DEPLOY_BLOCK || "12339863");
 export const CUSDT_ADDRESS = "0x4E7B06D78965594eB5EF5414c357ca21E1554491" as const;
 export const RPC_URL = process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
 export const EXPLORER = "https://sepolia.etherscan.io";
@@ -25,7 +25,9 @@ export const sackAbi = parseAbi([
   "function winnerHandle(uint256 id) view returns (bytes32)",
   "function historyHandles(uint256 id) view returns (bytes32[16] origin, bytes32[16] events, bytes32[16] plans)",
   "function seatHandles(uint256 id) view returns (bytes32[4] threshold, bytes32[4] haul)",
-  "function offerDuel(uint256 id)",
+  "function offerDuel(uint256 id, bytes32 trapIn, bytes32 treatIn, bytes proof)",
+  "function recapHandles(uint256 id) view returns (bytes32 trap, bytes32 treat, bytes32 rank, bytes32 ambush)",
+  "function dareHandles(uint256 challengeId) view returns (bytes32 trap, bytes32 treat)",
   "function acceptDuel(uint256 challengeId) returns (uint256)",
   "function voidDuel(uint256 challengeId)",
   "function duelOffered(uint256 id) view returns (bool)",
@@ -33,6 +35,9 @@ export const sackAbi = parseAbi([
   "function duelInfo(uint256 challengeId) view returns (uint256 rival, uint8 state, uint8 outcome, bytes32 result)",
   "function challengeOf(uint256 id) view returns (uint256)",
   "function duelWins(address) view returns (uint256)",
+  "function crowns(address) view returns (uint256)",
+  "function gameFlags(uint256 id) view returns (bool paid, bool tainted)",
+  "event DuelForfeited(uint256 indexed challengeId, address winner)",
   "event GameStarted(uint256 indexed id, address indexed guest)",
   "event DuelAccepted(uint256 indexed challengeId, uint256 indexed rivalId, address challenger, address rival)",
   "event DuelSettled(uint256 indexed challengeId, uint256 indexed rivalId, uint8 outcome, address winner)",
@@ -48,6 +53,6 @@ export const DUEL_WINDOW = 3600;
 /** Duel outcomes: 0 challenger won, 1 tie (Krampus's coin to the challenger), 2 rival won, 3 tie (coin to the rival). */
 export const challengerWon = (outcome: number) => outcome === 0 || outcome === 1;
 export const wasTie = (outcome: number) => outcome === 1 || outcome === 3;
-export const DUEL_PRIZE = 15;
+export const DUEL_PRIZE = 30;
 export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
 export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;

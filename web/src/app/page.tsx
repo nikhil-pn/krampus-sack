@@ -24,19 +24,20 @@ export default function Home() {
       <section className="section" id="how">
         <h2>How to play</h2>
         <div className="cols">
-          <div className="card"><Gift size={36} /><h3>Reach or stay</h3><p className="muted small">Four rounds. Each round you and the three elves (Holly, Tinsel, Grub) each take one gift, in seat order. Staying is permanent: you keep your haul and get +1 a round by the fire. Your choice is encrypted, so every seat looks like it reached.</p></div>
+          <div className="card"><Gift size={36} /><h3>Reach or stay</h3><p className="muted small">Four rounds. Each round you and the three elves (Holly, Tinsel, Grub) each take one gift, in seat order. <b>One of your four gifts is a sure Krampus and another is the jackpot</b>; nobody can see which. Staying is permanent: you keep your haul and get +1 a round by the fire. Your choice is encrypted, so every seat looks like it reached.</p></div>
           <div className="card"><Bell size={36} /><h3>Ring the bell</h3><p className="muted small">Everyone starts with one bell. Pull Krampus while holding it and he goes back into the sack, into the path of the elf you named. Pull him without a bell and he takes your whole haul. The elves ring theirs too, and they aim Krampus at whoever is leading, which can be you. They read the encrypted hauls; you can't.</p></div>
           <div className="card"><Fire size={36} /><h3>Biggest haul wins</h3><p className="muted small">When the sack is empty, the contract finds the biggest haul without decrypting anything and reveals only the winning seat. Your haul is paid to you as confidential cUSDT, <b>tripled if you win</b> (the multiplier is picked under encryption). Gifts: coal 0 · small 2 · big 5 · jackpot 15.</p></div>
         </div>
         <div className="card duel-invite" style={{ marginTop: 16 }}>
-          <div className="row"><Crown size={32} /><h3 style={{ margin: 0 }}>Duel a friend on the same sealed sack</h3></div>
+          <div className="row"><Crown size={32} /><h3 style={{ margin: 0 }}>Dare a friend: you hide their Krampus</h3></div>
           <p className="muted small" style={{ marginTop: 8 }}>
-            After you fill a sack, press "Offer and copy link". Your friend plays the exact same 16 encrypted gifts against the same
-            three elves (duplicate format: the luck is identical, only your choices differ). Neither of you can decrypt the
-            other's haul. When both sacks are open, the contract compares the two hauls under FHE and reveals only who won;
-            the winner gets +15 cUSDT, and equal hauls go to Krampus's coin, an encrypted random bit. Both sacks stay sealed until
-            the duel is settled. Duels are opt-in: only a sack its player offered can be accepted. The rival's sack is paid only
-            through the duel, because the challenger has already seen four of its draws.
+            After you fill a sack, pick which of your friend's four gifts hides Krampus and which hides the jackpot, and press
+            "Seal the dare and copy link". Your two choices are encrypted in your browser; your friend plays your sack (same three
+            elves, same elf gifts, same other draws) with your hiding places and learns them only when their own sack is open. Where
+            would you hide him: early, to burn their bell, or late, where they're greedy? Neither of you can decrypt the other's haul.
+            When both sacks are open, the contract compares the two hauls under FHE and reveals only who won; the winner gets +30
+            cUSDT, and equal hauls go to Krampus's coin, an encrypted random bit. Both sacks stay sealed until the duel is settled,
+            or voided an hour after an abandoned accept. No friend at hand? Accept one of the open dares in the lobby.
           </p>
         </div>
         <div className="card" style={{ marginTop: 16 }}>
@@ -51,7 +52,7 @@ export default function Home() {
               <tr><td>jackpot +15 (15)</td><td colSpan={4}>1/16</td></tr>
             </tbody>
           </table>
-          <p className="tiny muted">A re-planted Krampus overwrites the target gift. The bound 16 is a power of two, so the draw has no modulo bias.</p>
+          <p className="tiny muted">These odds hold for every elf gift and for two of your four gifts; your other two are the hidden sure Krampus and the sure jackpot (house places: one 8-bit FHE draw mod 12, each of the 12 placements 21 or 22 in 256; in a dare, your challenger's choice). A re-planted Krampus overwrites the target gift. The bound 16 is a power of two, so the draw has no modulo bias.</p>
         </div>
       </section>
 
@@ -60,9 +61,9 @@ export default function Home() {
       <section className="section" id="why">
         <h2>Why it has to be encrypted</h2>
         <div className="cols two">
-          <div className="card"><h3>A public sack is no game</h3><p className="muted small">The adversary is you, the player, and anyone watching the chain. If gifts sat in storage in the clear, you would read where Krampus is and only reach when it is safe. Here the sack is 16 FHE ciphertexts the contract computes on without ever seeing.</p></div>
+          <div className="card"><h3>A public sack is no game</h3><p className="muted small">The adversary is you, the player, and anyone watching the chain. If the hiding places sat in storage in the clear, you would sit out the Krampus gift and reach for the jackpot. Here the sack is 16 FHE ciphertexts, and the hiding places are written by an oblivious FHE select over all four of your gifts, so even the write pattern says nothing.</p></div>
           <div className="card"><h3>Hidden hauls make you a target</h3><p className="muted small">The elves gang up on the leader: they read the encrypted hauls and aim Krampus at the leader's next draw. You never see their hauls or their stop thresholds, so you can't tell when you are the target or when to stay. Public scores would make the stop decision trivial.</p></div>
-          <div className="card"><h3>A visible rival is a solved duel</h3><p className="muted small">In a duel you race a real person on the same sack. If you could read their haul, you would know exactly when you are safe to stop; if you could read the sack, you would know every gift. Both stay ciphertexts, and the contract compares the hauls with FHE.gt / FHE.eq, publishing one number: who won.</p></div>
+          <div className="card"><h3>A visible dare is a solved duel</h3><p className="muted small">In a dare you play against a real person's secret: where they hid your Krampus. If you could read it, you would just stay by the fire that round. If you could read their haul, you would know exactly when you are safe to stop. All of it stays ciphertext, and the contract compares the hauls with FHE.gt / FHE.lt, publishing one number: who won.</p></div>
           <div className="card"><h3>A public bell is no ambush</h3><p className="muted small">The re-plant is an oblivious write: every candidate slot is rewritten, only the chosen one becomes Krampus. Nobody can tell whether a bell rang or where he went, and your payout amount (×1 or ×3) is never in the clear.</p></div>
         </div>
         <div className="card" style={{ marginTop: 16 }}>

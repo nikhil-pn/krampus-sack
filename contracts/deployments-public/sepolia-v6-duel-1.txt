@@ -1,0 +1,25 @@
+  22.2s  challenger 0xba4B23c92db182179512aBE0d520a713008E976D newGame #1 tx 0xfff1041a31c3aa3070fa4a4e10ca9a97d471c2ee1255a2fd9b51ea63184258e4 gas 10563083
+  53.0s  challenger seals the dare on #1: Krampus in the rival's gift 2, jackpot in gift 4 (2 encrypted euint8, one proof) tx 0x2890f94ae9cb8f1c9988695d7e0fd4150a70a2daae0616a4a7a9786019243741 gas 1172404
+  65.3s  rival 0x18f912868B3D55FF0F832B6a8fe8f02862095687 acceptDuel(#1) -> game #2 tx 0x47d9a97317dd6b4def65b27ba5556a0eed22f5f11909b74657bb9eb78ebe5479 gas 7868529
+  65.7s  same elves: the 12 elf draw handles are identical; the rival's 4 gifts are fresh ciphertexts with the sealed hiding places
+ 113.6s  challenger round 1 (reach, bell plan elf 1) tx 0xd80d6be22f3c99899f110201c6ba9a5594d365874c8c404352554e1a9abe26c6 gas 9441055: private view "Krampus (bell rang)", haul 0
+ 160.9s  rival round 1 (reach, bell plan elf 2) tx 0x031f9340b1a4e47659644b3268b2bb0b1231b4d0a76bdb3606664207e82d387d gas 9441067: private view "Krampus (bell rang)", haul 0
+ 208.6s  challenger round 2 (reach, bell plan elf 2) tx 0x0d27c30f7e4f3d29470c0cc0160f9f1f395d6c8b9c8bd81aaa0515dc6d4a5bff gas 9363131: private view "big gift", haul 5
+ 255.9s  rival round 2 (reach, bell plan elf 3) tx 0x52b459c64f1297d84f978504d76df814c8dfc322812a02c33eb682ce473248d1 gas 9363159: private view "Krampus took the sack", haul 0
+ 304.8s  challenger round 3 (reach, bell plan elf 3) tx 0x74ce7b9d5f89fedcf703e9d365288e239b7b17e915961593ae0b924564a44de7 gas 9363143: private view "jackpot", haul 20
+ 352.4s  rival round 3 (stay) tx 0xc8a56e2bf13adfec3aa64e4ffa2abe700bd940bc33b3ec6ea49237e904a96ac6 gas 9363111: private view "stayed by the fire", haul 1
+ 403.8s  challenger round 4 (reach, bell plan elf 1) tx 0x4a1345caaf356e2c477d59113de2de0c46497191f0ff9a5ea214eea1dfe6e12a gas 8281385: private view "Krampus took the sack", haul 0
+ 449.2s  rival round 4 (stay) tx 0xbd502a0bc90271b57a9b03f18dfe26930d50fda066710dc68954bdeb9c7cde57 gas 8281393: private view "stayed by the fire", haul 2
+ 449.7s  rival tries to user-decrypt the challenger's haul: denied by the ACL
+ 475.4s  challenger openSack #1 tx 0xc0f04fc03d5d019ddb364e7c3eadc87e4af6fa64bd2c3eb046bac9d83c52809b gas 2002332
+ 485.6s  challenger crown #1: seat 3 (an elf won) tx 0x8de27afa73c79f4869491900dfc94325635ea5dae18099787b4b97b21329ae44
+ 497.1s  challenger's private recap (decrypted by challenger only): Krampus was in gift 4, the jackpot in gift 3 (house places); place 3 of 4; ambushed rounds none
+ 529.6s  rival openSack #2 tx 0x894d3ef458ae18fddf59609e4591b14784cfdf2bccd30a1d62d331062efc7d26 gas 2508444
+ 545.3s  rival crown #2: seat 3 (an elf won) tx 0xa26cdd4d489a92f99d512d9060299abcaef3dbb549c0d888e94a7c258af29bc5
+ 556.6s  rival's private recap (decrypted by rival only): Krampus was in gift 2, the jackpot in gift 4 (the challenger's sealed places); place 3 of 4; ambushed rounds none
+ 556.7s  duel state after both opens: judged, result handle 0x652c08f795946cd5869ad20cc92dd3f4858e372775ff0000000000aa36a70200
+ 597.5s  settleDuel (checkSignatures): rival won tx 0x51113b1c8343a0afd83e828e1165ff2095f64b8a104a68287657d9d702be5505 gas 1499659
+ 610.4s  private hauls (each decrypted by its own player only): challenger 0, rival 2 -> expected rival won
+ 610.4s  cUSDT received this duel incl. game payouts: challenger 0, rival 30
+ 637.2s  challenger revealSack #1 tx 0xce28b01536102280bc1a960648ffbf73398c77507ffcf8332258061177e06ed6; replay ok=true hauls=0/0/4/7 bells rang=4 krampus took=5 draws=1,13,1,9,11,1,10,2,15,3,6,6,0,1,5,12
+ 676.2s  rival revealSack #2 tx 0xeade19d1bea9656badb88865db0067e1f0d96bc26f70deb9cf2da56d4f15451c; replay ok=true hauls=2/0/4/7 bells rang=4 krampus took=4 draws=1,13,1,9,0,1,10,2,15,3,6,6,15,1,5,12

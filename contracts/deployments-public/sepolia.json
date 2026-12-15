@@ -1,11 +1,11 @@
 {
   "network": "sepolia",
   "chainId": 11155111,
-  "KrampusSack": "0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052",
-  "deployBlock": 12339656,
-  "deployTx": "0x1a920a5efb550b49775807056d646423a99857fb9340defb55af3722c5d6dc7e",
+  "KrampusSack": "0xA991EB979262100FE12F1D9f29A101c78212eA7b",
+  "deployBlock": 12339863,
+  "deployTx": "0x6000e094dc80f5a60165c8df071c1d78a7496f7c1d757eb19f54babf83ca9f43",
   "cUSDT": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
   "USDT": "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0",
-  "treasuryTx": "0x86fc39da0298bbc0569ade67e406535437d42d131dba7d86f7915715f46515b5",
-  "deployedAt": "2026-12-15T01:32:50.717Z"
+  "treasuryTx": "0xa754cce6079940084644b6c2b49791e5462e4bd9f1af63b734a6d7ae335a9bba",
+  "deployedAt": "2026-12-15T02:15:38.205Z"
 }
