@@ -21,6 +21,10 @@ import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984
 /// When the sack is empty, an encrypted argmax picks the biggest haul. Only the winning seat
 /// is made public. The guest's haul is paid as a confidential cUSDT (ERC-7984) transfer, tripled
 /// if the guest won: the multiplier is chosen under encryption, so the amount never leaks.
+///
+/// Duels: a friend can accept your sack and play the exact same 16 draws against the same three
+/// elves (duplicate format, luck cancelled). Neither player can decrypt the other's haul; when both
+/// sacks are open the contract compares the two hauls under FHE and reveals only who won the duel.
 contract KrampusSack is ZamaEthereumConfig {
     // ---------------------------------------------------------------- constants
 
@@ -54,6 +58,13 @@ contract KrampusSack is ZamaEthereumConfig {
     uint8 public constant PAID_GAMES_PER_DAY = 10;
     /// @notice Winning the sack triples the guest's payout; losing pays the haul as is.
     uint64 public constant WIN_MULTIPLIER = 3;
+    /// @notice Paid by the house to the winner of a duel, in whole cUSDT (public: the duel winner is public).
+    uint64 public constant DUEL_PRIZE = 10;
+
+    /// @dev Duel outcomes, as decrypted from the encrypted comparison.
+    uint8 public constant DUEL_CHALLENGER_WON = 0;
+    uint8 public constant DUEL_TIE = 1;
+    uint8 public constant DUEL_RIVAL_WON = 2;
 
     enum Status {
         None,
@@ -89,17 +100,46 @@ contract KrampusSack is ZamaEthereumConfig {
     mapping(address => uint256) public gamesPlayed;
     mapping(address => mapping(uint256 => uint8)) public paidGamesOn; // guest => day => count
 
+    enum DuelState {
+        None, // no rival yet (or not a duel)
+        Live, // a rival accepted; one or both sacks still being played
+        Judged, // both sacks opened; the encrypted comparison is publicly decryptable
+        Settled // outcome verified on-chain, prize paid
+    }
+
+    struct Duel {
+        uint256 rival; // the rival's game id (same sealed sack)
+        DuelState state;
+        uint8 outcome; // DUEL_* once Settled
+        euint8 result; // encrypted comparison of the two hauls
+    }
+
+    /// @dev Keyed by the challenger's game id. A sack can be duelled once.
+    mapping(uint256 => Duel) private _duels;
+    /// @notice rival game id => challenger game id (0 if the game is not a duel rival).
+    mapping(uint256 => uint256) public challengeOf;
+    mapping(address => uint256) public duelWins;
+
     event GameStarted(uint256 indexed id, address indexed guest);
     event RoundPlayed(uint256 indexed id, address indexed guest, uint8 round);
     event SackOpened(uint256 indexed id, address indexed guest, bytes32 winnerHandle, bool paid);
     event Crowned(uint256 indexed id, address indexed guest, uint8 winnerSeat);
     event SackRevealed(uint256 indexed id, address indexed guest);
+    event DuelAccepted(uint256 indexed challengeId, uint256 indexed rivalId, address challenger, address rival);
+    event DuelJudged(uint256 indexed challengeId, bytes32 resultHandle);
+    event DuelSettled(uint256 indexed challengeId, uint256 indexed rivalId, uint8 outcome, address winner);
 
     error NotYourGame();
     error WrongStatus();
     error SackNotEmpty();
     error SackEmpty();
     error BadSeat();
+    error NoSuchGame();
+    error OwnSack();
+    error DuelTaken();
+    error SackPublic();
+    error DuelPending();
+    error EmptyProof();
 
     constructor(IERC7984 token_) {
         token = token_;
@@ -109,15 +149,44 @@ contract KrampusSack is ZamaEthereumConfig {
 
     /// @notice Fill a new sack for msg.sender. 16 gifts + 3 elf temperaments are drawn on-chain.
     function newGame() external returns (uint256 id) {
+        id = _fill(msg.sender, 0);
+    }
+
+    /// @notice Accept a duel: play the exact same sealed sack as game `challengeId` (same 16 draws,
+    /// same three elf temperaments). Neither of you can decrypt the other's haul. When both sacks
+    /// are open, the hauls are compared under FHE and only the duel's outcome is made public.
+    /// One rival per sack; a rival's game can't be duelled again; a revealed sack can't be duelled.
+    function acceptDuel(uint256 challengeId) external returns (uint256 id) {
+        Game storage c = _games[challengeId];
+        if (c.status == Status.None) revert NoSuchGame();
+        if (c.guest == msg.sender) revert OwnSack();
+        if (_duels[challengeId].rival != 0 || challengeOf[challengeId] != 0) revert DuelTaken();
+        if (c.sackRevealed) revert SackPublic();
+        id = _fill(msg.sender, challengeId);
+        _duels[challengeId].rival = id;
+        _duels[challengeId].state = DuelState.Live;
+        challengeOf[id] = challengeId;
+        emit DuelAccepted(challengeId, id, c.guest, msg.sender);
+    }
+
+    /// @dev New game for `guest`. copyFrom == 0: fresh random draws; otherwise reuse that game's
+    /// original draws and elf thresholds (the handles stay contract-only, nobody gains access).
+    function _fill(address guest, uint256 copyFrom) internal returns (uint256 id) {
         id = ++gameCount;
         Game storage g = _games[id];
-        g.guest = msg.sender;
+        g.guest = guest;
         g.status = Status.Playing;
         g.startedAt = uint64(block.timestamp);
+        Game storage src = _games[copyFrom];
 
         for (uint256 i = 0; i < SLOTS; i++) {
-            euint8 r = FHE.randEuint8(16); // power-of-two bound: unbiased 0..15
-            FHE.allowThis(r);
+            euint8 r;
+            if (copyFrom == 0) {
+                r = FHE.randEuint8(16); // power-of-two bound: unbiased 0..15
+                FHE.allowThis(r);
+            } else {
+                r = src.origin[i];
+            }
             g.slots[i] = r;
             g.origin[i] = r;
         }
@@ -130,18 +199,23 @@ contract KrampusSack is ZamaEthereumConfig {
             g.active[s] = yes;
             g.bell[s] = yes;
             if (s > 0) {
-                // each elf stops once its haul reaches 6..13 (hidden)
-                euint8 t = FHE.add(FHE.randEuint8(8), 6);
-                FHE.allowThis(t);
+                euint8 t;
+                if (copyFrom == 0) {
+                    // each elf stops once its haul reaches 6..13 (hidden)
+                    t = FHE.add(FHE.randEuint8(8), 6);
+                    FHE.allowThis(t);
+                } else {
+                    t = src.threshold[s];
+                }
                 g.threshold[s] = t;
             }
         }
-        FHE.allow(zero, msg.sender);
-        FHE.allow(yes, msg.sender);
+        FHE.allow(zero, guest);
+        FHE.allow(yes, guest);
 
-        lastGameOf[msg.sender] = id;
-        gamesPlayed[msg.sender] += 1;
-        emit GameStarted(id, msg.sender);
+        lastGameOf[guest] = id;
+        gamesPlayed[guest] += 1;
+        emit GameStarted(id, guest);
     }
 
     /// @notice Play one round. `reachIn` = reach (true) or stay (false); `planIn` = which elf (1..3)
@@ -152,6 +226,9 @@ contract KrampusSack is ZamaEthereumConfig {
         if (g.guest != msg.sender) revert NotYourGame();
         if (g.status != Status.Playing) revert WrongStatus();
         if (g.round >= ROUNDS) revert SackEmpty();
+        // Moves must come with an input proof. Without one, FHE.fromExternal accepts any handle the
+        // guest is already allowed on (e.g. the trivial `true`/`0` from newGame), which could put a move in the clear.
+        if (proof.length == 0) revert EmptyProof();
 
         ebool reach = FHE.fromExternal(reachIn, proof);
         euint8 plan = FHE.fromExternal(planIn, proof);
@@ -296,8 +373,9 @@ contract KrampusSack is ZamaEthereumConfig {
 
         // confidential payout: haul × 1 cUSDT, × WIN_MULTIPLIER if the guest won. The multiplier
         // is selected under FHE from the encrypted winner, so the amount is never in the clear.
-        // Capped at PAID_GAMES_PER_DAY games per guest per day.
-        uint256 day = block.timestamp / 1 days;
+        // Capped at PAID_GAMES_PER_DAY games per guest per day, counted by the day the sack was filled,
+        // so finished games can't be banked and opened on a later day to dodge the cap.
+        uint256 day = g.startedAt / 1 days;
         bool paid = paidGamesOn[msg.sender][day] < PAID_GAMES_PER_DAY;
         if (paid) {
             paidGamesOn[msg.sender][day] += 1;
@@ -309,6 +387,60 @@ contract KrampusSack is ZamaEthereumConfig {
         }
 
         emit SackOpened(id, msg.sender, FHE.toBytes32(winner), paid);
+        _judgeDuel(id);
+    }
+
+    /// @dev If `id` is half of a duel and the other sack is already open, compare the two hauls
+    /// under FHE: 0 = challenger won, 1 = tie, 2 = rival won. Only this outcome is made public.
+    function _judgeDuel(uint256 id) internal {
+        uint256 cid = challengeOf[id] != 0 ? challengeOf[id] : id;
+        Duel storage d = _duels[cid];
+        if (d.state != DuelState.Live) return;
+        uint256 other = cid == id ? d.rival : cid;
+        if (_games[other].status < Status.Opened) return; // the other player is still in the sack
+        euint8 a = _games[cid].haul[0];
+        euint8 b = _games[d.rival].haul[0];
+        euint8 res = FHE.select(
+            FHE.gt(a, b),
+            FHE.asEuint8(DUEL_CHALLENGER_WON),
+            FHE.select(FHE.eq(a, b), FHE.asEuint8(DUEL_TIE), FHE.asEuint8(DUEL_RIVAL_WON))
+        );
+        FHE.allowThis(res);
+        FHE.makePubliclyDecryptable(res);
+        d.result = res;
+        d.state = DuelState.Judged;
+        emit DuelJudged(cid, FHE.toBytes32(res));
+    }
+
+    /// @notice Anyone can submit the KMS proof of a judged duel's outcome. Verified on-chain, once.
+    /// The winner gets DUEL_PRIZE cUSDT from the house; a tie pays nobody.
+    function settleDuel(uint256 challengeId, uint8 outcome, bytes calldata decryptionProof) external {
+        Duel storage d = _duels[challengeId];
+        if (d.state != DuelState.Judged) revert WrongStatus();
+        bytes32[] memory handles = new bytes32[](1);
+        handles[0] = FHE.toBytes32(d.result);
+        FHE.checkSignatures(handles, abi.encode(outcome), decryptionProof);
+
+        d.state = DuelState.Settled; // replay protection
+        d.outcome = outcome;
+        address winner;
+        if (outcome == DUEL_CHALLENGER_WON) winner = _games[challengeId].guest;
+        else if (outcome == DUEL_RIVAL_WON) winner = _games[d.rival].guest;
+        if (winner != address(0)) {
+            duelWins[winner] += 1;
+            euint64 prize = FHE.asEuint64(DUEL_PRIZE * UNIT);
+            FHE.allowThis(prize);
+            FHE.allowTransient(prize, address(token));
+            token.confidentialTransfer(winner, prize);
+        }
+        emit DuelSettled(challengeId, d.rival, outcome, winner);
+    }
+
+    /// @dev A duel is open from the moment a rival accepts until it is settled.
+    function _duelOpen(uint256 id) internal view returns (bool) {
+        uint256 cid = challengeOf[id] != 0 ? challengeOf[id] : id;
+        Duel storage d = _duels[cid];
+        return d.rival != 0 && d.state != DuelState.Settled;
     }
 
     /// @notice Anyone can submit the KMS proof of the winning seat. Verified on-chain, once.
@@ -335,6 +467,8 @@ contract KrampusSack is ZamaEthereumConfig {
         Game storage g = _games[id];
         if (g.guest != msg.sender) revert NotYourGame();
         if (g.status != Status.Crowned) revert WrongStatus();
+        // both duellists play the same sealed sack: nothing is revealed until the duel is settled
+        if (_duelOpen(id)) revert DuelPending();
         if (g.sackRevealed) return;
         g.sackRevealed = true;
         for (uint256 i = 0; i < SLOTS; i++) {
@@ -369,6 +503,14 @@ contract KrampusSack is ZamaEthereumConfig {
         Game storage g = _games[id];
         for (uint256 r = 0; r < ROUNDS; r++) myEvents[r] = g.events[r * SEATS];
         return (g.haul[0], g.bell[0], g.active[0], g.whisper, myEvents);
+    }
+
+    /// @notice Duel status for a challenger's game id (rival = 0 while nobody has accepted).
+    function duelInfo(
+        uint256 challengeId
+    ) external view returns (uint256 rival, DuelState state, uint8 outcome, euint8 result) {
+        Duel storage d = _duels[challengeId];
+        return (d.rival, d.state, d.outcome, d.result);
     }
 
     function winnerHandle(uint256 id) external view returns (euint8) {
