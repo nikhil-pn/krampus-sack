@@ -390,6 +390,23 @@ export default function Game() {
   const round = info?.round ?? 0;
   const secs = Math.max(0, Math.round((now - waitStart) / 1000));
   const kOdds = 2 + Math.min(round, 3);
+  // Your next gift, from what only you know: your own decrypted events. One of your 4 gifts is a sure Krampus and
+  // one the jackpot (an elf's bell can still drop an extra Krampus on any gift, which this doesn't count).
+  const nextOdds = (() => {
+    if (!view || !info) return null;
+    const left = 4 - info.round;
+    if (left <= 0) return null;
+    const seen = view.events.slice(0, info.round);
+    const metK = seen.some((e) => e === 4 || e === 5), foundJ = seen.includes(3);
+    const pick = (hiddenK: boolean) => {
+      const normal = left - (hiddenK ? 1 : 0) - (foundJ ? 0 : 1);
+      return (hiddenK ? 1 / left : 0) + (Math.max(normal, 0) / left) * (kOdds / 16);
+    };
+    // With one gift left and no jackpot yet, that gift is the jackpot, so the Krampus you met was the hidden one.
+    const hi = metK && !foundJ && left === 1 ? pick(false) : pick(true), lo = metK ? pick(false) : hi;
+    const pct = (x: number) => `${Math.round(100 * x)}%`;
+    return { k: lo === hi ? pct(hi) : `${pct(lo)}–${pct(hi)}`, j: foundJ ? "0% (found)" : pct(1 / left), left };
+  })();
   const leader = view && view.whisper >= 1 ? view.whisper : 0;
 
   const Slot = ({ r, s }: { r: number; s: number }) => {
@@ -519,6 +536,7 @@ export default function Game() {
             <div className="controls">
               <button className={`choice ${choice.reach ? "on" : ""}`} onClick={() => setChoice({ ...choice, reach: true })} disabled={!view.active}>
                 <div className="row"><Gift size={30} /><b>Reach in</b></div>
+                {nextOdds && <div className="small" style={{ margin: "2px 0" }}>Next gift: Krampus <b>{nextOdds.k}</b> · jackpot <b>{nextOdds.j}</b></div>}
                 <div className="small muted">Take the next gift. {view.events.some((e) => e === 4 || e === 5) ? "You have met a Krampus, maybe the hidden one." : "Your hidden Krampus is still in one of your gifts."} {view.events.includes(3) ? "You found the jackpot." : "The jackpot is still in one of them too (unless an elf's bell dropped Krampus on it)."}</div>
               </button>
               <button className={`choice ${!choice.reach ? "on" : ""}`} onClick={() => setChoice({ ...choice, reach: false })}>
