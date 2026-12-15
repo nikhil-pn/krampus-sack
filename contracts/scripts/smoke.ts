@@ -1,7 +1,8 @@
 // Play full solo games on Sepolia end to end and print a timed proof log per game.
 // Run: DEPLOYER_PRIVATE_KEY=... npx hardhat run scripts/smoke.ts --network sepolia
 // Options: GAMES=3 (how many), MOVES="r1,r2,r3,s;r2,s,s,s" (one list per game, cycled; rN = reach with the bell
-// planned on elf N, s = stay), REVEAL=0 to keep the games sealed, TAG=v5 for the log file name.
+// planned on elf N, s = stay), REVEAL=0 to keep the games sealed, TAG=v5 for the log file name,
+// OFFER=1 to offer each sack as a duel right after filling it (an open "dare" anyone can accept; implies REVEAL=0).
 import { ethers, fhevm, network } from "hardhat";
 import { FhevmType } from "@fhevm/hardhat-plugin";
 import fs from "fs";
@@ -36,6 +37,11 @@ async function playOne(reachPlan: [boolean, number][]) {
   let rc = await (await sack.newGame()).wait();
   const id = await sack.lastGameOf(me.address);
   lap(`newGame #${id} tx ${rc.hash} gas ${rc.gasUsed}`);
+  const offer = process.env.OFFER === "1";
+  if (offer) {
+    rc = await (await sack.offerDuel(id)).wait();
+    lap(`offerDuel #${id} (an open dare) tx ${rc.hash} gas ${rc.gasUsed}`);
+  }
   for (let r = 0; r < 4; r++) {
     const [reach, plan] = reachPlan[r];
     const enc = await fhevm.createEncryptedInput(addr, me.address).addBool(reach).add8(plan).encrypt();
@@ -56,7 +62,7 @@ async function playOne(reachPlan: [boolean, number][]) {
   lap(`crown (checkSignatures) tx ${rc.hash} gas ${rc.gasUsed}`);
   const bal = await fhevm.userDecryptEuint(FhevmType.euint64, await cusdt.confidentialBalanceOf(me.address), dep.cUSDT, me);
   lap(`guest's private cUSDT balance: ${Number(bal) / 1e6} (this game paid ${Number(bal - balBefore) / 1e6}; ${seat === 0 ? "won: haul x3" : "lost: haul x1"})`);
-  if (process.env.REVEAL === "0") { fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v5"}-game-${id}.txt`, log.join("\n") + "\n"); return; }
+  if (process.env.REVEAL === "0" || offer) { fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v5"}-${offer ? "dare" : "game"}-${id}.txt`, log.join("\n") + "\n"); return; }
   rc = await (await sack.revealSack(id)).wait();
   lap(`revealSack tx ${rc.hash} gas ${rc.gasUsed}`);
   const [o, e, p] = await sack.historyHandles(id);
