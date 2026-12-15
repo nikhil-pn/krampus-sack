@@ -1,18 +1,23 @@
 import Link from "next/link";
 import { SACK_ADDRESS, addrUrl } from "@/lib/chain";
-import { Sack } from "./Art";
+import SoundToggle from "./SoundToggle";
 
 export function Topbar() {
   return (
-    <div className="topbar">
-      <Link href="/" className="brand"><Sack size={34} /> Krampus Sack</Link>
-      <nav className="nav">
-        <Link href="/#how">How to play</Link>
-        <Link href="/#why">Why encrypted</Link>
-        <Link href="/verify">Verify a sack</Link>
-        <a href="https://github.com/nikhil-pn/krampus-sack" target="_blank" rel="noreferrer">Code</a>
-      </nav>
-    </div>
+    <header className="topbar-shell">
+      <div className="topbar">
+        <nav className="nav left" aria-label="About the game">
+          <Link href="/#how">How to play</Link>
+          <Link href="/#why">Why encrypted</Link>
+        </nav>
+        <Link href="/" className="brand" aria-label="Krampus Sack, home">Krampus Sack</Link>
+        <nav className="nav right" aria-label="Verify and code">
+          <Link href="/verify">Verify a sack</Link>
+          <a className="code" href="https://github.com/nikhil-pn/krampus-sack" target="_blank" rel="noreferrer">Code</a>
+          <SoundToggle />
+        </nav>
+      </div>
+    </header>
   );
 }
 
