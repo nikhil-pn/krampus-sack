@@ -126,9 +126,22 @@ export async function openSack(b: Burner, id: bigint) {
   return (await send(b, "openSack", [id])).transactionHash;
 }
 
+/** Public decryption right after the transaction that allowed it can fail on a lagging RPC node (the relayer
+ *  checks the ACL per handle). Retry a few times before giving up. */
+export async function decryptPublic(sdk: ZamaSDK, handles: Hex[]) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await sdk.decryption.decryptPublicValues(handles);
+    } catch (e) {
+      if (attempt >= 5) throw e;
+      await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)));
+    }
+  }
+}
+
 export async function crownWinner(sdk: ZamaSDK, b: Burner, id: bigint) {
   const h = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "winnerHandle", args: [id] })) as Hex;
-  const res = await sdk.decryption.decryptPublicValues([h]);
+  const res = await decryptPublic(sdk, [h]);
   const seat = Number(res.clearValues[h]);
   const receipt = await send(b, "crown", [id, seat, res.decryptionProof]);
   return { seat, hash: receipt.transactionHash };
@@ -170,7 +183,7 @@ export async function voidDuel(b: Burner, challengeId: bigint) {
 /** Fetch the KMS proof of a judged duel and settle it on-chain (anyone may do this). */
 export async function settleDuel(sdk: ZamaSDK, b: Burner, challengeId: bigint) {
   const d = await readDuel(b, challengeId);
-  const res = await sdk.decryption.decryptPublicValues([d.result]);
+  const res = await decryptPublic(sdk, [d.result]);
   const outcome = Number(res.clearValues[d.result]);
   const receipt = await send(b, "settleDuel", [challengeId, outcome, res.decryptionProof]);
   return { outcome, hash: receipt.transactionHash };

@@ -5,7 +5,7 @@ import type { Hex } from "viem";
 import { loadBurner } from "@/lib/burner";
 import { makeSdk } from "@/lib/sdk";
 import { SACK_ADDRESS, STATUS, addrUrl, sackAbi } from "@/lib/chain";
-import { readGame, type GameInfo } from "@/lib/game";
+import { decryptPublic, readGame, type GameInfo } from "@/lib/game";
 import { replay, EVENT_NAMES, type ReplayResult } from "@/lib/shared/replay";
 
 const NAMES = ["Guest", "Holly", "Tinsel", "Grub"];
@@ -35,7 +35,7 @@ export default function Verify({ id }: { id: string }) {
         const all = [...o, ...e, ...p, th[1], th[2], th[3], ...hl];
         const clear: Record<string, unknown> = {};
         for (let i = 0; i < all.length; i += 16) {
-          const res = await sdk.decryption.decryptPublicValues(all.slice(i, i + 16));
+          const res = await decryptPublic(sdk, all.slice(i, i + 16));
           Object.assign(clear, res.clearValues);
         }
         const n = (h: Hex) => Number(clear[h]);
