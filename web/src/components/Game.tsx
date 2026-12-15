@@ -43,11 +43,11 @@ function duelVerdict(d: G.DuelView) {
   if (d.state === 4) return { title: "The duel was voided", sub: "It wasn't finished within an hour of the accept, so nobody took the prize. Both sacks can now be revealed." };
   const won = challengerWon(d.outcome) === (d.mine === "challenger");
   if (wasTie(d.outcome)) return won
-    ? { title: "Tie, and Krampus's coin fell your way", sub: `Same sack, same haul. The tie was settled by an encrypted coin (FHE.randEbool) drawn when the duel was judged: +${DUEL_PRIZE} cUSDT to you. Neither of you ever saw the other's number.` }
-    : { title: "Tie, and Krampus's coin went to your rival", sub: "Same sack, same haul. The tie was settled by an encrypted coin (FHE.randEbool) drawn when the duel was judged. Neither of you ever saw the other's number." };
+    ? { title: "Tie, and Krampus's coin fell your way", sub: `Your hauls were equal (the outcome says "tie", so each of you now knows the other's haul matched theirs, and nothing more). Krampus's encrypted coin (FHE.randEbool, drawn when the duel was judged) gave the prize to you: +${DUEL_PRIZE} cUSDT.` }
+    : { title: "Tie, and Krampus's coin went to your rival", sub: "Your hauls were equal (the outcome says \"tie\", so each of you now knows the other's haul matched theirs, and nothing more). Krampus's encrypted coin (FHE.randEbool, drawn when the duel was judged) gave the prize to your rival." };
   return won
-    ? { title: "You won the duel", sub: `Your haul beat your rival's on the same sealed sack. +${DUEL_PRIZE} cUSDT, paid confidentially. Neither haul was ever revealed.` }
-    : { title: "Your rival won the duel", sub: "Their haul beat yours on the same sealed sack. Only the outcome is public; your haul stays yours." };
+    ? { title: "You won the duel", sub: `Your haul beat your rival's on the same sealed sack and elves. +${DUEL_PRIZE} cUSDT, paid confidentially. Neither haul was ever revealed.` }
+    : { title: "Your rival won the duel", sub: "Their haul beat yours on the same sealed sack and elves. Only the outcome is public; your haul stays yours." };
 }
 const BANTER = [
   "Holly rummages elbow-deep in the sack…",
@@ -87,10 +87,15 @@ export default function Game() {
   const [rivalInfo, setRivalInfo] = useState<G.GameInfo | null>(null);
   const [pastDuel, setPastDuel] = useState<G.DuelView | null>(null);
   const [copied, setCopied] = useState(false);
-  const [offering, setOffering] = useState(false);
+  const [offering, setOffering] = useState<"" | "encrypting" | "sealing">("");
+  const [dare, setDare] = useState<{ trap: number; treat: number }>({ trap: 2, treat: 0 });
+  const [sealedDare, setSealedDare] = useState<{ trap: number; treat: number } | null>(null);
+  const [recap, setRecap] = useState<G.Recap | null>(null);
   const [muted, setMutedState] = useState(false);
   useEffect(() => setMutedState(Sfx.isMuted()), []);
   const settling = useRef(false);
+  const waitShown = useRef(false);
+  const [revealing, setRevealing] = useState(false);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
 
@@ -108,7 +113,7 @@ export default function Game() {
     const v = await G.decryptGuest(sdk, b, gid, roundsPlayed);
     setView(v);
     await refreshPublicHandles(b, gid);
-    if (!planTouched && v.whisper >= 1) setChoice((c) => ({ ...c, plan: v.whisper as 1 | 2 | 3 }));
+    // The whisper is only a hint: aiming the bell is the player's call (the leader may already be by the fire).
     return v;
   }, [planTouched, refreshPublicHandles]);
 
@@ -152,7 +157,7 @@ export default function Game() {
           else if (d.mine === "rival") reason = `sack #${q} is itself a duel rival and can't be duelled again`;
           else if (d.rivalId > 0n) reason = `sack #${q} already has a rival`;
           else if (gi.sackRevealed) reason = `sack #${q} was revealed, so its gifts are public`;
-          else if (!d.offered) reason = `sack #${q} hasn't been offered as a duel: ask your friend to press "Offer and copy link"`;
+          else if (!d.offered) reason = `sack #${q} hasn't been offered as a dare: ask your friend to press "Seal the dare and copy link"`;
           inviteOk = reason === "" && !(d.rivalId > 0n && d.rivalId === last);
           setInvite({ id: cid, guest: gi.guest, ok: inviteOk, reason });
         }
@@ -198,10 +203,10 @@ export default function Game() {
       setStep(1);
       const { id: gid, hash } = await G.startGame(sdkRef.current!, burner, duelOf);
       setId(gid); setTxs([]); setView({ haul: 0, bell: true, active: true, whisper: 0, events: [null, null, null, null] });
-      setChoice({ reach: true, plan: 1 }); setPlanTouched(false); setStocking(null); setLastEvent(null); setPastDuel(null);
+      setChoice({ reach: true, plan: 1 }); setPlanTouched(false); setStocking(null); setLastEvent(null); setPastDuel(null); setRecap(null); setSealedDare(null);
       addTx(gid, duelOf > 0n
-        ? { label: `Accept the duel on sack #${duelOf}`, hash, note: "Your sack reuses the same 16 encrypted draws and elf temperaments. Nobody, you included, can decrypt them." }
-        : { label: "Fill the sack", hash, note: "16 gifts drawn with FHE.randEuint8(16). The chain stores 16 ciphertexts." });
+        ? { label: `Accept the dare on sack #${duelOf}`, hash, note: "Your sack reuses the same 12 encrypted elf gifts and elf temperaments, with Krampus and the jackpot where your challenger sealed them. Nobody, you included, can decrypt them." }
+        : { label: "Fill the sack", hash, note: "16 gifts drawn with FHE.randEuint8(16); Krampus and the jackpot hidden among your 4 by an oblivious FHE write. The chain stores only ciphertexts." });
       if (duelOf > 0n) { setInvite(null); window.history.replaceState(null, "", "/"); }
       await refreshDuel(burner, gid);
       setInfo(await G.readGame(burner, gid));
@@ -268,17 +273,18 @@ export default function Game() {
       setStats(await G.readStats(burner));
       await refreshDuel(burner, id);
       setPhase("done");
+      G.decryptRecap(sdkRef.current!, burner, id).then(setRecap).catch((e) => console.warn("recap", e));
     } catch (e) { fail(e, "crowning"); }
   }
 
   async function onReveal() {
-    if (!burner || id === null) return;
-    setErr(""); setWaitStart(Date.now());
+    if (!burner || id === null || revealing) return;
+    setErr(""); setWaitStart(Date.now()); setRevealing(true);
     try {
       const hash = await G.revealSack(burner, id);
       addTx(id, { label: "Reveal the whole sack", hash, note: "You chose to make the full history public so anyone can replay it." });
       window.location.href = `/verify/${id}`;
-    } catch (e) { fail(e, "done"); }
+    } catch (e) { setRevealing(false); fail(e, "done"); }
   }
 
   async function onSettleDuel(d: G.DuelView) {
@@ -295,6 +301,8 @@ export default function Game() {
       await refreshDuel(burner, id);
     }
   }
+
+  useEffect(() => { if (!["filling", "sending", "peeking", "opening", "crowning"].includes(phase)) waitShown.current = false; }, [phase]);
 
   // Sound: the decrypted gift when a round is revealed, a fanfare or a sigh at the crown, a chime on a won duel.
   useEffect(() => { if (phase === "reveal" && lastEvent !== null) Sfx.forEvent(lastEvent); }, [phase, lastEvent]);
@@ -318,24 +326,51 @@ export default function Game() {
   const duelOpen = !!duel && duel.rivalId > 0n && (duel.state === 1 || duel.state === 2);
   const rivalStart = duel ? (duel.mine === "challenger" ? rivalInfo?.startedAt : info?.startedAt) : undefined;
   const canVoid = !!duel && duel.state === 1 && !!rivalStart && now / 1000 > rivalStart + DUEL_WINDOW;
-  // Offering is an on-chain opt-in (nobody can drag your sack into a duel): one plain transaction, no FHE.
+  // Sealing a dare is an on-chain opt-in (nobody can drag your sack into a duel): your two hiding places are
+  // encrypted in the browser (one input proof), then sent in one transaction. Nobody but you can read them.
   async function copyChallenge() {
     if (!burner || id === null || !duel || offering) return;
     if (!duel.offered) {
-      setOffering(true);
+      setOffering("encrypting");
       try {
-        const hash = await G.offerDuel(burner, id);
-        addTx(id, { label: "Offer this sack as a duel", hash, note: "A plain flag: one friend may now accept and play the same sealed sack. Nothing is decrypted." });
+        const t = setTimeout(() => setOffering("sealing"), 9000);
+        const hash = await G.offerDuel(sdkRef.current!, burner, id, dare.trap, dare.treat);
+        clearTimeout(t);
+        addTx(id, { label: `Seal the dare: Krampus in gift ${dare.trap + 1}, jackpot in gift ${dare.treat + 1}`, hash, note: "Two euint8 ciphertexts with one input proof. Only you can read them; your rival learns them when their own sack is open." });
+        setSealedDare(dare);
         await refreshDuel(burner, id);
       } catch (e) {
         console.warn("offer", e);
-        setOffering(false);
+        setErr("Sealing the dare failed. Try again in a moment.");
+        setOffering("");
         return;
       }
-      setOffering(false);
+      setOffering("");
     }
     try { await navigator.clipboard.writeText(challengeLink); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   }
+
+  // The challenger's own dare, after a reload: decrypt what they sealed (they are always allowed to).
+  useEffect(() => {
+    if (!burner || !sdkRef.current || !duel || duel.mine !== "challenger" || !duel.offered || sealedDare) return;
+    G.decryptDare(sdkRef.current, burner, duel.challengeId).then(setSealedDare).catch(() => {});
+  }, [burner, duel?.offered, duel?.challengeId, duel?.mine, sealedDare]);
+
+  const offerLabel = offering === "encrypting" ? "Encrypting your hiding places…" : offering === "sealing" ? "Sealing the dare…" : copied ? "Copied" : duel?.offered ? "Copy link" : "Seal the dare and copy link";
+  const darePicker = (compact: boolean) => duel?.offered ? (
+    <p className={compact ? "tiny muted" : "small muted"} style={{ margin: "0 0 8px" }}>
+      {sealedDare ? <>Dare sealed: Krampus in gift <b>{sealedDare.trap + 1}</b>, the jackpot in gift <b>{sealedDare.treat + 1}</b> of your rival's copy. Only you can read this until their sack is open.</> : "Dare sealed. Send the link."}
+    </p>
+  ) : (
+    <div className={`dare-pick ${compact ? "compact" : ""}`}>
+      <div className="row wrapflex"><span className="small">Krampus hides in their gift</span>
+        {[0, 1, 2, 3].map((r) => <button key={r} className={`pick k ${dare.trap === r ? "on" : ""}`} onClick={() => setDare({ trap: r, treat: dare.treat === r ? (r + 1) % 4 : dare.treat })} disabled={!!offering}>{r + 1}</button>)}
+      </div>
+      <div className="row wrapflex"><span className="small">The jackpot hides in gift</span>
+        {[0, 1, 2, 3].map((r) => <button key={r} className={`pick j ${dare.treat === r ? "on" : ""}`} onClick={() => setDare({ treat: r, trap: dare.trap === r ? (r + 1) % 4 : dare.trap })} disabled={!!offering}>{r + 1}</button>)}
+      </div>
+    </div>
+  );
 
   async function onVoidDuel() {
     if (!burner || id === null || !duel) return;
@@ -380,17 +415,17 @@ export default function Game() {
               {stats && <span className="muted small">games {stats.played} · crowns {stats.crowns}</span>}
             </div>
             <p className="muted">
-              You play against three elves. Four rounds, sixteen wrapped gifts, one Krampus hiding in the sack, and more
-              of him every round. Everything in the sack, every elf decision and every haul is encrypted on-chain.
+              You play against three elves. Four rounds, sixteen wrapped gifts. One of your four gifts is a sure Krampus and
+              another the jackpot, and nobody can see which. Everything in the sack, every elf decision and every haul is encrypted on-chain.
             </p>
             {invite?.ok && (
               <div className="card duel-invite">
                 <h3>You have been challenged to a duel</h3>
                 <p className="muted small">
-                  <span className="mono">{short(invite.guest)}</span> dares you to play sack #{invite.id.toString()}: the exact same 16 sealed
-                  gifts against the same three elves. Neither of you can see the other's haul. When both sacks are open, the contract
-                  compares the two hauls under FHE and reveals only who won. The winner gets +{DUEL_PRIZE} cUSDT. As the rival, your sack is
-                  paid only through the duel: the challenger has already seen four of its draws.
+                  <span className="mono">{short(invite.guest)}</span> played sack #{invite.id.toString()}, then hid Krampus and the jackpot
+                  in your copy of it: one of your four gifts is their Krampus, another their jackpot. Same three elves, same elf gifts.
+                  Where did they hide them? Neither of you can see the other's haul. When both sacks are open, the contract compares the
+                  two hauls under FHE and reveals only who won (+{DUEL_PRIZE} cUSDT). As the rival, your sack is paid only through the duel.
                 </p>
                 <button className="btn big red" onClick={() => onStart(invite.id)} disabled={!burner}>Accept the duel</button>
               </div>
@@ -408,7 +443,7 @@ export default function Game() {
         )}
 
         {(phase === "filling" || phase === "sending" || phase === "peeking" || phase === "opening" || (phase === "crowning" && waitStart > 0 && step > 0)) && (
-          <div className="wait" style={{ marginBottom: 16 }}>
+          <div className="wait" style={{ marginBottom: 16 }} ref={(el) => { if (el && !waitShown.current) { waitShown.current = true; el.scrollIntoView({ behavior: "smooth", block: "center" }); } }}>
             <div className="spinner" />
             <div>
               <div className="small muted" style={{ marginBottom: 4, fontStyle: "italic" }}>{BANTER[Math.floor(secs / 5) % BANTER.length]}</div>
@@ -437,7 +472,8 @@ export default function Game() {
               <h3>Sack #{id.toString()} {duel && duel.rivalId > 0n && <span className="badge">duel vs #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()}</span>} <span className="muted small" style={{ fontFamily: "var(--font-body)", fontWeight: 400 }}>{info.status === 1 && info.round < 4 ? `round ${info.round + 1} of 4` : info.status === 1 ? "empty: open it" : info.status === 3 ? "crowned" : "opened"}</span></h3>
               <div className="odds">
                 <button className="odd soundbtn" onClick={() => { const m = !muted; Sfx.setMuted(m); setMutedState(m); if (!m) Sfx.gift(); }} title="Sound effects">{muted ? "sound off" : "sound on"}</button>
-                <span className="odd">Krampus <b>{kOdds}/16</b></span>
+                <span className="odd" title="One of your four gifts is a sure Krampus and one is the jackpot. The other two, and every elf gift, follow the odds.">your 4 gifts: <b>1 Krampus + 1 jackpot</b> hidden</span>
+                <span className="odd">other draws: Krampus <b>{kOdds}/16</b></span>
                 <span className="odd">coal <b>{6 - kOdds}/16</b></span>
                 <span className="odd">+2 <b>5/16</b></span>
                 <span className="odd">+5 <b>4/16</b></span>
@@ -478,7 +514,7 @@ export default function Game() {
             <div className="controls">
               <button className={`choice ${choice.reach ? "on" : ""}`} onClick={() => setChoice({ ...choice, reach: true })} disabled={!view.active}>
                 <div className="row"><Gift size={30} /><b>Reach in</b></div>
-                <div className="small muted">Take the next gift. Krampus odds this round: {kOdds}/16.</div>
+                <div className="small muted">Take the next gift. {view.events.some((e) => e === 4 || e === 5) ? "You have met a Krampus, maybe the hidden one." : "Your hidden Krampus is still somewhere in your gifts."} {view.events.includes(3) ? "You found the jackpot." : "So is the jackpot."}</div>
               </button>
               <button className={`choice ${!choice.reach ? "on" : ""}`} onClick={() => setChoice({ ...choice, reach: false })}>
                 <div className="row"><Fire size={30} /><b>Stay by the fire</b></div>
@@ -490,14 +526,16 @@ export default function Game() {
                 <div className="row"><Bell size={22} rung={!view.bell} /><b>{view.bell ? "Bell plan" : "Your bell is spent"}</b></div>
                 <span className="tiny muted">sealed with your move, used only if you pull Krampus</span>
               </div>
-              <div className="small muted" style={{ margin: "6px 0 10px" }}>If Krampus grabs you, ring the bell and slip him into this elf's path:</div>
-              <div className="pills">
-                {[1, 2, 3].map((s) => (
-                  <button key={s} className={`pill ${choice.plan === s ? "on" : ""}`} onClick={() => { setPlanTouched(true); setChoice({ ...choice, plan: s as 1 | 2 | 3 }); }}>
-                    {NAMES[s]}{leader === s ? " (leading)" : ""}
-                  </button>
-                ))}
-              </div>
+              {view.bell ? <>
+                <div className="small muted" style={{ margin: "6px 0 10px" }}>If Krampus grabs you, ring the bell and slip him into this elf's path. Aim at the leader, unless you think the leader is already by the fire (then he's wasted).</div>
+                <div className="pills">
+                  {[1, 2, 3].map((s) => (
+                    <button key={s} className={`pill ${choice.plan === s ? "on" : ""}`} onClick={() => { setPlanTouched(true); setChoice({ ...choice, plan: s as 1 | 2 | 3 }); }}>
+                      {NAMES[s]}{leader === s ? " (leading)" : ""}
+                    </button>
+                  ))}
+                </div>
+              </> : <div className="small muted" style={{ marginTop: 6 }}>You rang it already. If you pull Krampus again, he takes your whole haul.</div>}
             </div>
             <div className="row wrapflex" style={{ marginTop: 14 }}>
               <button className="btn big red" onClick={onPlay}>{choice.reach && view.active ? `Reach in (round ${info.round + 1})` : `Stay by the fire (round ${info.round + 1})`}</button>
@@ -539,14 +577,8 @@ export default function Game() {
 
         {phase === "done" && info && (
           <div className="reveal" style={{ marginTop: 16 }}>
-            <div className="pop" style={{ display: "inline-block" }}>{info.winnerSeat === 0 ? <Crown size={80} /> : <Elf size={80} hat={info.winnerSeat - 1} />}</div>
-            <h2>{info.winnerSeat === 0 ? "You take the crown" : `${NAMES[info.winnerSeat]} wins the night`}</h2>
-            <p className="muted">Only the winning seat was revealed. Nobody, not even the elves, knows the other hauls.</p>
-            {stocking !== null && (
-              <p><b>Your stocking: {stocking} cUSDT</b> <span className="muted small">(confidential ERC-7984 balance, decrypted only for you)</span></p>
-            )}
             {duel && duel.rivalId > 0n && (
-              <div className="card duel-result" style={{ margin: "14px auto", maxWidth: 520 }}>
+              <div className="card duel-result" style={{ margin: "0 auto 18px", maxWidth: 560 }}>
                 {duel.state >= 3 ? (() => { const v = duelVerdict(duel); return <><h3>{v.title}</h3><p className="muted small">{v.sub}</p></>; })()
                   : duel.state === 2 ? <><h3>Comparing the two hauls…</h3><p className="muted small">Both sacks are open. The contract compared the hauls under FHE; fetching the KMS proof of the outcome and settling the duel on-chain.</p></>
                   : <><h3>Waiting for your rival</h3><p className="muted small">Sack #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()} is {rivalInfo ? (rivalInfo.status === 1 ? `on round ${Math.min(rivalInfo.round + 1, 4)} of 4` : "opening") : "still playing"}. The duel settles itself when both sacks are open; this page checks every few seconds.</p>
@@ -554,16 +586,35 @@ export default function Game() {
                 <Link href={`/duel/${duel.challengeId}`} className="small">Duel page</Link>
               </div>
             )}
+            <div className="pop" style={{ display: "inline-block" }}>{info.winnerSeat === 0 ? <Crown size={duel && duel.rivalId > 0n ? 48 : 80} /> : <Elf size={duel && duel.rivalId > 0n ? 48 : 80} hat={info.winnerSeat - 1} />}</div>
+            {duel && duel.rivalId > 0n ? <h3>At your own table: {info.winnerSeat === 0 ? "you beat the three elves" : `${NAMES[info.winnerSeat]} won the night`}</h3> : <h2>{info.winnerSeat === 0 ? "You take the crown" : `${NAMES[info.winnerSeat]} wins the night`}</h2>}
+            <p className="muted">Only the winning seat was revealed. Nobody, not even the elves, knows the other hauls.</p>
+            {stocking !== null && (
+              <p><b>Your stocking: {stocking} cUSDT</b> <span className="muted small">(confidential ERC-7984 balance, decrypted only for you)</span></p>
+            )}
+            {recap && view && (
+              <div className="card recap" style={{ margin: "14px auto", maxWidth: 520, textAlign: "left" }}>
+                <h4><Lock size={11} /> Your recap, decrypted for you only</h4>
+                <ul className="small">
+                  <li>{duel?.mine === "rival" ? "Your challenger hid Krampus" : "Krampus was hiding"} in gift <b>{recap.trap + 1}</b>: {({ 4: "your bell caught him and slipped him to an elf.", 5: "he took your haul.", 6: "you were by the fire, so he never got you." } as Record<number, string>)[view.events[recap.trap] ?? -1] ?? "he was there."}</li>
+                  <li>{duel?.mine === "rival" ? "They hid the jackpot" : "The jackpot was"} in gift <b>{recap.treat + 1}</b>: {view.events[recap.treat] === 3 ? "you found it (+15)." : view.events[recap.treat] === 6 ? "you left it in the sack." : "an elf's bell slipped Krampus over it."}</li>
+                  <li>You finished <b>{["", "1st", "2nd", "3rd", "4th"][recap.rank]}</b> of 4 at the table.</li>
+                  {[0, 1, 2, 3].filter((r) => recap.ambush & (1 << r)).map((r) => <li key={r}>Round {r + 1}: an elf's bell put Krampus into your gift.</li>)}
+                </ul>
+                <p className="tiny muted" style={{ margin: 0 }}>These come from ciphertexts the contract shared with your key at openSack. The chain still shows only the winning seat.</p>
+              </div>
+            )}
             {canChallenge && (
               <div className="card duel-invite" style={{ margin: "14px auto", maxWidth: 520 }}>
-                <h3>Challenge a friend to this exact sack</h3>
-                <p className="muted small">They play the same 16 sealed gifts against the same three elves. Neither of you sees the other's haul; the chain compares them under FHE and reveals only who won (+{DUEL_PRIZE} cUSDT; a tie goes to Krampus's encrypted coin). Offering is an on-chain opt-in: nobody can duel a sack you didn't offer.</p>
-                <div className="row wrapflex"><input className="linkbox mono" readOnly value={challengeLink} onFocus={(e) => e.currentTarget.select()} /><button className="btn" onClick={copyChallenge} disabled={offering}>{offering ? "Offering…" : copied ? "Copied" : duel?.offered ? "Copy link" : "Offer and copy link"}</button></div>
+                <h3>Dare a friend: hide Krampus in their copy</h3>
+                <p className="muted small">They play your sack against the same three elves, but you choose which of their four gifts is Krampus and which is the jackpot. Your choice is encrypted; they learn it only when their sack is open. Neither of you sees the other's haul; the chain compares them under FHE and reveals only who won (+{DUEL_PRIZE} cUSDT; a tie goes to Krampus's encrypted coin).</p>
+                {darePicker(false)}
+                <div className="row wrapflex"><input className="linkbox mono" readOnly value={challengeLink} onFocus={(e) => e.currentTarget.select()} /><button className="btn" onClick={copyChallenge} disabled={!!offering}>{offerLabel}</button></div>
               </div>
             )}
             <div className="row wrapflex" style={{ justifyContent: "center", marginTop: 10 }}>
               <button className="btn" onClick={() => onStart()}>Fill a new sack</button>
-              <button className="btn ghost" onClick={onReveal} disabled={duelOpen} title={duelOpen ? "Locked until the duel is settled" : undefined}>Reveal and verify this sack</button>
+              <button className="btn ghost" onClick={onReveal} disabled={duelOpen || revealing} title={duelOpen ? "Locked until the duel is settled" : undefined}>{revealing ? `Publishing the history… ${secs}s` : "Reveal and verify this sack"}</button>
             </div>
             <p className="tiny muted" style={{ marginTop: 10 }}>{duelOpen ? "Revealing is locked until the duel is settled: you both played this sack, so its gifts stay sealed until then." : canChallenge ? "Revealing is optional. It publishes every draw, move and bell plan of this game so anyone can replay it, and then the sack can no longer be duelled." : "Revealing is optional. It publishes every draw, move and bell plan of this game so anyone can replay it."}</p>
           </div>
@@ -598,11 +649,12 @@ export default function Game() {
             <h4>Duel</h4>
             {canChallenge ? (
               <>
-                <p className="tiny muted" style={{ margin: "0 0 8px" }}>Dare a friend to play this exact sealed sack. Neither of you sees the other's haul; only the winner is revealed.</p>
-                <div className="row"><input className="linkbox mono" readOnly value={challengeLink} onFocus={(e) => e.currentTarget.select()} /><button className="btn small-btn" onClick={copyChallenge} disabled={offering}>{offering ? "Offering…" : copied ? "Copied" : duel?.offered ? "Copy" : "Offer"}</button></div>
+                <p className="tiny muted" style={{ margin: "0 0 8px" }}>Dare a friend to play this sack: you hide Krampus and the jackpot in their copy. Only the winner is revealed.</p>
+                {darePicker(true)}
+                <div className="row"><input className="linkbox mono" readOnly value={challengeLink} onFocus={(e) => e.currentTarget.select()} /><button className="btn small-btn" onClick={copyChallenge} disabled={!!offering}>{offering ? "Sealing…" : copied ? "Copied" : duel?.offered ? "Copy" : "Seal"}</button></div>
               </>
             ) : duel && (
-              <p className="tiny muted" style={{ margin: 0 }}>Same sealed sack as #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()}. {rivalInfo ? (rivalInfo.status === 1 ? `Your rival is on round ${Math.min(rivalInfo.round + 1, 4)} of 4.` : "Your rival has opened their sack.") : ""} Their haul is a ciphertext you can't read, and yours is to them. <Link href={`/duel/${duel.challengeId}`}>Duel page</Link></p>
+              <p className="tiny muted" style={{ margin: 0 }}>Same elves and elf gifts as #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()}{duel.mine === "rival" ? ", with Krampus and the jackpot where your challenger hid them" : ""}. {rivalInfo ? (rivalInfo.status === 1 ? `Your rival is on round ${Math.min(rivalInfo.round + 1, 4)} of 4.` : "Your rival has opened their sack.") : ""} Their haul is a ciphertext you can't read, and yours is to them. <Link href={`/duel/${duel.challengeId}`}>Duel page</Link></p>
             )}
           </div>
         )}

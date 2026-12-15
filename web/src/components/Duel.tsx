@@ -81,7 +81,7 @@ export default function Duel({ id }: { id: string }) {
                 <h3 style={{ marginTop: 6 }}>Open seat</h3>
                 {ci?.sackRevealed ? <p className="muted small">This sack was revealed, so it can no longer be duelled.</p> : !d.offered ? <p className="muted small">Not offered as a duel yet. Only the sack's own player can offer it (nobody can be dragged into a duel).</p> : (
                   <>
-                    <p className="muted small">Play the exact same sealed sack. Neither of you will see the other's haul.</p>
+                    <p className="muted small">Play this sack with Krampus and the jackpot where the challenger hid them. Neither of you will see the other's haul.</p>
                     <Link className="btn" href={`/?duel=${d.challengeId}`}>Accept the duel</Link>
                   </>
                 )}
@@ -92,7 +92,7 @@ export default function Duel({ id }: { id: string }) {
           <div className="card">
             <h3>Duel status: {DUEL_STATE[d.state]}</h3>
             {d.state === 0 && d.offered && <p className="muted small">Waiting for someone to accept. Share <span className="mono">{typeof window !== "undefined" ? window.location.origin : ""}/?duel={d.challengeId.toString()}</span>.</p>}
-            {d.state === 1 && <p className="muted small">Both players are on the same 16 encrypted draws and the same three elves. When both sacks are open, the contract compares the two hauls with FHE.gt / FHE.lt and makes only the outcome publicly decryptable; equal hauls go to Krampus's coin, an FHE random bit. A duel not finished within an hour of the accept can be voided by anyone.</p>}
+            {d.state === 1 && <p className="muted small">Both players share the same 12 encrypted elf gifts and the same three elves; the rival's own four gifts carry the challenger's sealed hiding places. When both sacks are open, the contract compares the two hauls with FHE.gt / FHE.lt and makes only the outcome publicly decryptable; equal hauls go to Krampus's coin, an FHE random bit. A duel not finished within an hour of the accept can be voided by anyone.</p>}
             {d.state === 4 && <p className="muted small">Voided: it wasn't finished within an hour of the accept. No prize was paid, and both sacks can be revealed.</p>}
             {d.state === 2 && (
               <>
@@ -102,7 +102,7 @@ export default function Duel({ id }: { id: string }) {
             )}
             {settled && (
               <p>
-                <b>{tie ? `A tie: the same haul on the same sack. Krampus's coin went to sack #${(winner === "challenger" ? d.challengeId : d.rivalId).toString()} (+${DUEL_PRIZE} cUSDT).` : `Sack #${(winner === "challenger" ? d.challengeId : d.rivalId).toString()} won the duel (+${DUEL_PRIZE} cUSDT).`}</b>{" "}
+                <b>{tie ? `A tie: the same haul on the same elves. Krampus's coin went to sack #${(winner === "challenger" ? d.challengeId : d.rivalId).toString()} (+${DUEL_PRIZE} cUSDT).` : `Sack #${(winner === "challenger" ? d.challengeId : d.rivalId).toString()} won the duel (+${DUEL_PRIZE} cUSDT).`}</b>{" "}
                 <span className="muted small">Verified on-chain with a KMS decryption proof. Neither haul was ever revealed; each player can now choose to reveal and replay their own sack.</span>
               </p>
             )}
@@ -114,14 +114,15 @@ export default function Duel({ id }: { id: string }) {
             <h3>What is public and what isn't</h3>
             <table className="t small">
               <tbody>
-                <tr><td>The 16 gifts both of you draw from</td><td><Lock size={10} /> encrypted, the same ciphertexts in both games</td></tr>
+                <tr><td>The 12 elf gifts both games share</td><td><Lock size={10} /> encrypted, the same ciphertexts in both games</td></tr>
+                <tr><td>Where the challenger hid the rival's Krampus and jackpot</td><td><Lock size={10} /> encrypted; the challenger can read it, the rival only after opening their sack</td></tr>
                 <tr><td>Each player's haul, moves and bell plans</td><td><Lock size={10} /> encrypted, readable only by that player</td></tr>
                 <tr><td>The elves' stop thresholds</td><td><Lock size={10} /> encrypted, identical in both games</td></tr>
                 <tr><td>Who won the duel (and whether it was a tie)</td><td>public once both sacks are open (FHE comparison + KMS proof)</td></tr>
                 <tr><td>Who beat their elves</td><td>public per game (the crown)</td></tr>
               </tbody>
             </table>
-            <p className="tiny muted">Revealing either sack is locked until the duel is settled, because both games share the same sealed draws.</p>
+            <p className="tiny muted">Revealing either sack is locked until the duel is settled, because both games share the same sealed elf gifts and draws.</p>
           </div>
         </>
       )}

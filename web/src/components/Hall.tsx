@@ -52,7 +52,7 @@ export default function Hall() {
       <div className="cols">
         <div className="card"><div className="big-num">{stats.games}</div><p className="muted small">sacks filled on Sepolia by this contract</p></div>
         <div className="card"><div className="big-num">{stats.crowned - stats.elfWins} : {stats.elfWins}</div><p className="muted small">guests vs elves, crowns verified with KMS proofs</p></div>
-        <div className="card"><div className="big-num">{stats.duels}</div><p className="muted small">duels settled (same sealed sack, encrypted hauls)</p></div>
+        <div className="card"><div className="big-num">{stats.duels}</div><p className="muted small">dares settled (sealed hiding places, encrypted hauls)</p></div>
       </div>
       {rows.length > 0 && (
         <div className="card tablewrap" style={{ marginTop: 16 }}>

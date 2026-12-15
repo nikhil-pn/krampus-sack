@@ -170,9 +170,32 @@ export async function readDuel(b: Pick<Burner, "publicClient">, id: bigint): Pro
   return { challengeId, rivalId: r[0] as bigint, state: Number(r[1]), outcome: Number(r[2]), result: r[3] as Hex, mine: cid > 0n ? "rival" : "challenger", offered };
 }
 
-/** Offer your sack as a duel (guest only). Nobody can accept a sack that wasn't offered. */
-export async function offerDuel(b: Burner, id: bigint) {
-  return (await send(b, "offerDuel", [id])).transactionHash;
+/** Seal a dare on your sack (guest only): encrypt where Krampus (`trap`) and the jackpot (`treat`) hide in the
+ *  rival's four gifts, rounds 0..3, then offer the duel. Nobody can accept a sack that wasn't offered. */
+export async function offerDuel(sdk: ZamaSDK, b: Burner, id: bigint, trap: number, treat: number) {
+  const enc = await sdk.encrypt({
+    values: [{ type: "euint8" as const, value: BigInt(trap) }, { type: "euint8" as const, value: BigInt(treat) }],
+    contractAddress: SACK_ADDRESS,
+    userAddress: b.account.address,
+  });
+  const [t, j] = enc.encryptedValues as Hex[];
+  return (await send(b, "offerDuel", [id, t, j, enc.inputProof])).transactionHash;
+}
+
+export type Recap = { trap: number; treat: number; rank: number; ambush: number };
+
+/** Private recap after openSack (guest only): where Krampus and the jackpot hid, your place, ambushed rounds. */
+export async function decryptRecap(sdk: ZamaSDK, b: Burner, id: bigint): Promise<Recap> {
+  const r = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "recapHandles", args: [id] })) as unknown as Hex[];
+  const out = await sdk.decryption.decryptValues(r.map((h) => ({ encryptedValue: h, contractAddress: SACK_ADDRESS })));
+  return { trap: Number(out[r[0]]), treat: Number(out[r[1]]), rank: Number(out[r[2]]), ambush: Number(out[r[3]]) };
+}
+
+/** The hiding places you sealed for your rival (challenger only). */
+export async function decryptDare(sdk: ZamaSDK, b: Burner, challengeId: bigint): Promise<{ trap: number; treat: number }> {
+  const r = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "dareHandles", args: [challengeId] })) as unknown as Hex[];
+  const out = await sdk.decryption.decryptValues(r.map((h) => ({ encryptedValue: h, contractAddress: SACK_ADDRESS })));
+  return { trap: Number(out[r[0]]), treat: Number(out[r[1]]) };
 }
 
 /** Void a duel that is still not judged an hour after the rival accepted (anyone may do this). */
