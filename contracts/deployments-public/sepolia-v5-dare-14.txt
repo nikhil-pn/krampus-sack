@@ -1,0 +1,18 @@
+  13.4s  newGame #14 tx 0x33f49ddb79b948cc234f8b515dfb9cc0718713c24f10f0d36868553a8bbac782 gas 8327495
+  23.2s  offerDuel #14 (an open dare) tx 0xb4d27fb79da89320b7ce96554815ce02ba32f12a3113488c503e6b1becbdf51b gas 131752
+  49.7s  round 1 inputs encrypted (reach=true, plan=elf 1)
+  59.7s  round 1 tx 0xfd62e1f97c5b7d0268b0f28df0a8776d141e62e65e0551815e63f31a7b0db1e5 gas 9438757
+  72.9s  round 1 private view: pulled "big gift", haul 5, leading elf = seat 1
+  98.3s  round 2 inputs encrypted (reach=false, plan=elf 1)
+ 118.6s  round 2 tx 0xf26906aac08106cc36f63f0c5c08f7392f729beb818cfd7c4f437491dd62facb gas 9360861
+ 132.7s  round 2 private view: pulled "stayed by the fire", haul 6, leading elf = seat 1
+ 157.7s  round 3 inputs encrypted (reach=false, plan=elf 1)
+ 169.2s  round 3 tx 0x9067e1fa5afb984b379b19744a861bca5c0bc07bf0095b7404bd711ab9a401ed gas 9360825
+ 180.4s  round 3 private view: pulled "stayed by the fire", haul 7, leading elf = seat 1
+ 205.2s  round 4 inputs encrypted (reach=false, plan=elf 1)
+ 216.7s  round 4 tx 0xbc02ced47c319936e2fbc464842ab549b69f56a72752383a897fd1e0653cc665 gas 8279501
+ 230.0s  round 4 private view: pulled "stayed by the fire", haul 8, leading elf = seat 2
+ 244.1s  openSack tx 0xf20496a707a7e92c15a5dc70d259a9e86feadca3834d501ab63d4e1c5508b295 gas 1806145
+ 246.9s  public decrypt: winner seat 2
+ 252.3s  crown (checkSignatures) tx 0x12fe6fa4431c00e0dbfdae9f3057a7466450e3de2e4de89c5f642b2d5929597b gas 368154
+ 255.2s  guest's private cUSDT balance: 147 (this game paid 8; lost: haul x1)

@@ -1,0 +1,19 @@
+  33.1s  newGame #10 tx 0x7c12ea9ae0f15dad203fc86dcedaeea2e70efffbc7b7322cd9872f9b36336e4c gas 8327495
+  60.1s  round 1 inputs encrypted (reach=true, plan=elf 2)
+  64.1s  round 1 tx 0x17a8a565a6ab9cd019e5d49d768f7922c1c52fea67cf8acf788e47795263f0af gas 9438769
+  78.3s  round 1 private view: pulled "Krampus (bell rang)", haul 0, leading elf = seat 1
+ 104.7s  round 2 inputs encrypted (reach=true, plan=elf 3)
+ 111.9s  round 2 tx 0x8a9447e89fa8ec7e6a58591a8c863f8d970e14619a520a26baa242d43667c103 gas 9360821
+ 125.7s  round 2 private view: pulled "coal", haul 0, leading elf = seat 2
+ 153.3s  round 3 inputs encrypted (reach=true, plan=elf 1)
+ 159.3s  round 3 tx 0x9d3001aec7760541d5eee9b3d3b980fbb03876179d1483ff5836066a563fe69c gas 9360849
+ 172.4s  round 3 private view: pulled "small gift", haul 2, leading elf = seat 2
+ 200.3s  round 4 inputs encrypted (reach=true, plan=elf 2)
+ 208.4s  round 4 tx 0xd4d285960d3711a7e3b1a069a394f25e9b3d59ad165caf78fa05d1eb442ed85e gas 8279525
+ 222.6s  round 4 private view: pulled "Krampus took the sack", haul 0, leading elf = seat 2
+ 231.4s  openSack tx 0xfae806f10f15ccd40c97b446af2e083a00d97d205b4a1e46ccc71cdffc5038c5 gas 1806145
+ 240.4s  public decrypt: winner seat 2
+ 244.5s  crown (checkSignatures) tx 0x23757f15708ac36538b396c0378532a14d2803e9caca0187534b548464143ffc gas 368166
+ 248.2s  guest's private cUSDT balance: 15 (this game paid 0; lost: haul x1)
+ 257.0s  revealSack tx 0x8cfd837fa6387cd1c1fad494fcf1571aa93e996b319393717d9cccb950b9f6be gas 6657940
+ 276.2s  replay: ok=true hauls=0/0/21/21 winner=2 elf thresholds=13/11/9 elf plans checked=true bells rang=4 krampus took=2 jackpots=2 draws=1,6,10,0,5,1,12,12,9,0,15,15,4,5,6,15
