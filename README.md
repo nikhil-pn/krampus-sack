@@ -36,8 +36,8 @@ Only the winner is ever revealed. Prizes are confidential cUSDT (ERC-7984). Buil
 > **This project is not audited, endorsed or operated by Zama. Use at your own risk.** It is a hackathon entry on testnet only; prizes are test tokens with no value.
 
 <p align="center">
-<img src="docs/images/bell-rang.jpg" width="49%" alt="A round reveal only the player can see: Krampus! Your bell rang. The elves' hauls stay hidden" />
-<img src="docs/images/recap-v6.jpg" width="49%" alt="After openSack: the crown, a confidential payout, and a recap only the player can decrypt: where Krampus and the jackpot were hidden, and the player's place at the table" />
+<img src="docs/images/dare-challenger-v7.jpg" width="49%" alt="Live v7 dare, challenger sack #18: every elf gift stays sealed, the verdict says the rival won, and a recap only this player can decrypt says where the rival hid Krampus and the jackpot" />
+<img src="docs/images/dare-rival-v7.jpg" width="49%" alt="The same dare from the rival, sack #23: You won the dare (+30 cUSDT), paid confidentially; neither haul was revealed, and the recap shows where the challenger hid Krampus and the jackpot" />
 </p>
 
 <p align="center">
