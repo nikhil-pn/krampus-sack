@@ -35,7 +35,7 @@ The chain compares the hidden hauls under FHE and publishes who won (+30 cUSDT).
 5/
 At the end only the winning seat is revealed (KMS proof checked on-chain).
 Your haul is paid in confidential cUSDT (ERC-7984), x3 if you win.
-Then only you can decrypt a recap: where Krampus and the jackpot hid, your place, and which rounds an elf ambushed you.
+Then only you can decrypt a recap: where Krampus and the jackpot hid, your place, and the rounds an elf's bell ambushed you (most of them; see SECURITY.md).
 
 6/
 Fair and checkable: FHE.randEuint8 against published odds.

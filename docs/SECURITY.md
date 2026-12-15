@@ -44,6 +44,22 @@ Two hygiene items from the same review were also applied in v6: the payout is no
 with scalar multiplications instead of an encrypted × encrypted `FHE.mul`, and the redundant persistent `allowThis` on the
 payout and prize handles is gone (the transient grant to the token is enough).
 
+### Found by an independent review of v6, open (not redeployed)
+
+We chose not to redeploy on the last day: a v7 would reset the live record judges can check. All five reproduce in the
+FHEVM mock or in a clear-text simulation that matches `replay()` on 3,000 games.
+
+| id | Finding | Impact | Planned fix |
+|---|---|---|---|
+| M-1 | A sack opened solo is paid; a second address can then `acceptDuel` it and never play, and `voidDuel` pays the challenger +30 by forfeit. Past the daily cap, each sack still mints 30. | Test-token farming (cUSDT mock). | `acceptDuel` only while the challenger's sack is `Playing`; count duel prizes against the daily cap. |
+| M-2 | One dare layout dominates: Krampus in the rival's gift 3, jackpot in gift 4. In simulation the rival's best reply wins 39–42% against it, and 63–66% against the kindest layout. | A dare is about 60/40 for the challenger, not a coin flip. | Give the rival the challenger's own house layout (true duplicate), or let both sides seal before either plays. |
+| L-1 | The forfeit window starts at the accept. A stranger can accept the dare of a challenger who went idle mid-game, finish, and void an hour later for +30; the challenger's paid sack then pays 0. | Griefing an idle challenger. | Track `lastMove`; pay a forfeit only after the missing side has been idle for the window. |
+| I-1 | The recap's ambush bits test `origin != slot`, so a re-plant onto a gift that already held 0 (usually your sure Krampus) is not flagged: about 37% of ambushes go unreported. | The recap under-reports. | Set the bit inside `_replant` from the elf's plan. |
+| I-2 | A rival on a second address knows the hiding places it chose and crowns 76% vs 69% blind; those crowns count in the Hall. | The Hall can be padded. | Mark rival games where the challenger and rival share funding, or keep rival crowns out of the Hall. |
+
+The mock's gas numbers run 2.4–4.2× below Sepolia receipts, so the mock gas test is a sanity check only; the real
+numbers are the Sepolia receipts in the README (worst case `newGame` 10.56M, 63% of the per-transaction cap).
+
 ### Found by our own suite and design review (v4, v5)
 
 | ID | Severity | Finding | Status |

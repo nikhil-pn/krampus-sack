@@ -24,7 +24,7 @@ the elf you named. The elves gang up on the leader, computed as an encrypted arg
 
 At the end only the winning seat is made publicly decryptable and verified with `FHE.checkSignatures`. The guest's haul
 is paid as a confidential cUSDT (ERC-7984) transfer, ×3 if they won (selected under FHE). Then the guest alone can
-decrypt a recap: where Krampus and the jackpot were, their rank, and which rounds an elf's bell ambushed them.
+decrypt a recap: where Krampus and the jackpot were, their rank, and most rounds in which an elf's bell ambushed them.
 
 **Sealed dares.** Before round 1 you can seal a dare: two encrypted inputs saying which of your rival's four gifts is
 Krampus and which is the jackpot. The rival plays your sack (the same 12 elf-gift handles and elf thresholds) with those
