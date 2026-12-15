@@ -323,9 +323,9 @@ describe("Attack suite", function () {
     console.log("      gas:", Object.entries(gas).map(([k, v]) => `${k} ${(Number(v) / 1e6).toFixed(2)}M`).join(", "));
     for (const [k, v] of Object.entries(gas)) expect(v, k).to.be.lessThan(TX_GAS_CAP);
     // The mock charges FHE ops less than Sepolia does (real receipts run 2.4-4.2x higher), so this only guards the
-    // plain-EVM part. The real check is on chain: Sepolia receipts in deployments-public/sepolia-v7-*.txt and
-    // docs/PROOF.md (v7: newGame 10.58M, a round about 10.06M, about 63% of the cap). The heaviest call, a round,
-    // must also leave real headroom here.
+    // plain-EVM part. The real check is on chain: Sepolia receipts in deployments-public/sepolia-v7-*.txt and the
+    // README gas table (v7: newGame up to 10.67M, the heaviest call on Sepolia at 64% of the cap; a round about
+    // 10.06M). In the mock a round is the heaviest call, so it must also leave real headroom here.
     expect(gas.round1 * 3n, "round x3 headroom").to.be.lessThan(TX_GAS_CAP);
   });
 
