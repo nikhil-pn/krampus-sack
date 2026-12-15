@@ -77,7 +77,7 @@ async function main() {
   out.push("| Game | Guest | Role | Fill | Rounds | Open (paid?) | Crown | Reveal → replay |");
   out.push("|---|---|---|---|---|---|---|---|");
   for (const g of gs) {
-    out.push(`| #${g.id} | ${who(g.guest)} | ${g.role} | ${tx(g.start, "fill")} | ${g.rounds.map((h, i) => tx(h, `R${i + 1}`)).join(" ") || "–"} | ${g.open ? `${tx(g.open, "open")} (${g.paid ? "paid" : "unpaid"})` : "–"} | ${g.crown ? `${tx(g.crown, SEAT[g.seat!])}` : "–"} | ${g.reveal ? `${tx(g.reveal, "reveal")} → [verify](https://krampus-sack.vercel.app/verify/${g.id})` : "–"} |`);
+    out.push(`| #${g.id} | ${who(g.guest)} | ${g.role} | ${tx(g.start, "fill")} | ${g.rounds.map((h, i) => tx(h, `R${i + 1}`)).join(" ") || "–"} | ${g.open ? `${tx(g.open, "open")} (${g.paid ? "paid" : "unpaid"})` : "–"} | ${g.crown ? `${tx(g.crown, SEAT[g.seat!])}` : "–"} | ${g.reveal ? `${tx(g.reveal, "reveal")} → [verify](https://krampus.exprmnts.fun/verify/${g.id})` : "–"} |`);
   }
   out.push("");
   if (ds.length) {
@@ -86,7 +86,7 @@ async function main() {
     out.push("|---|---|---|---|---|---|");
     for (const d of ds) {
       const res = d.voided ? (d.forfeit ? `voided, **won by forfeit** → \`${short(d.winner!)}\` (${tx(d.forfeit, "tx")})` : `voided, called off (${tx(d.voided, "tx")})`) : d.settle ? `**${OUTCOME[d.outcome!]}**${d.winner && !/^0x0+$/.test(d.winner) ? ` → \`${short(d.winner)}\` +${prize} cUSDT` : ""}` : d.judged ? "judged, not settled yet" : "in play";
-      out.push(`| #${d.cid} vs #${d.rid} | ${d.offer ? tx(d.offer, "offer") : "–"} | ${tx(d.accept!, "accept")} | ${res} | ${d.settle ? tx(d.settle, "settle") : "–"} | [/duel/${d.cid}](https://krampus-sack.vercel.app/duel/${d.cid}) |`);
+      out.push(`| #${d.cid} vs #${d.rid} | ${d.offer ? tx(d.offer, "offer") : "–"} | ${tx(d.accept!, "accept")} | ${res} | ${d.settle ? tx(d.settle, "settle") : "–"} | [/duel/${d.cid}](https://krampus.exprmnts.fun/duel/${d.cid}) |`);
     }
     out.push("");
   }
