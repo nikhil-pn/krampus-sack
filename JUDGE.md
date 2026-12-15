@@ -118,5 +118,9 @@ v6 with exploit tests and a clear-text simulation. Every finding but one was fix
 - **Still open (I-2):** one person playing both seats of a dare from two addresses knows both layouts. No contract can
   tell two addresses of one person apart; a dared sack is never paid at open, and dare prizes are capped at 5 per
   address per day.
+- **On v7 (final for the event, open):** an accepter who never plays burns the challenger's daily paid slot (E-1, Low:
+  one slot, not funds); the first sack to open shows its winner seat to a player still at round 0 (E-2, worth at most
+  0.25 points in a 120,000-dare simulation); a tie shows equal hauls (E-3); an elf's bell can drop Krampus on your
+  jackpot (E-8). The reviewer's front-running, proof-replay, double-payout, overflow and reentrancy attempts all failed.
 
 Details, severities and the test for each fix: [docs/SECURITY.md](docs/SECURITY.md).
