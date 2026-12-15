@@ -1,25 +1,33 @@
 import GameClient from "@/components/GameClient";
 import { Footer, Topbar } from "@/components/Chrome";
 import Hall from "@/components/Hall";
-import { Bell, Crown, Fire, Gift, Krampus, Sack } from "@/components/Art";
+import { HeroScene } from "@/components/Scene";
+import { Bell, Coal, Coins, Crown, Fire, Gift, Krampus } from "@/components/Art";
 
 export default function Home() {
   return (
-    <main className="wrap">
+    <main>
       <Topbar />
       <section className="hero">
-        <div>
+        <HeroScene />
+        <div className="hero-copy">
           <h1>Every on-chain mystery box is <em>already open</em>. This sack isn't.</h1>
           <p>
             Reach into a sack of sixteen wrapped gifts with three elves. Krampus is in there somewhere, and every round
             there is more of him. Stay by the fire to bank your haul. Hold your bell, and if he grabs you, slip him
             into an elf's path. Nobody at the table can see where.
           </p>
+          <div className="hero-actions">
+            <a className="btn glass big" href="#table">Take a seat at the table</a>
+            <a className="hero-link" href="#how">How to play</a>
+          </div>
         </div>
-        <div className="hero-art"><Sack size={130} /><div style={{ position: "absolute", top: 0, right: 40 }}><Krampus size={56} /></div></div>
       </section>
 
-      <GameClient />
+      <div className="wrap">
+      <section className="table-section" id="table">
+        <GameClient />
+      </section>
 
       <section className="section" id="how">
         <h2>How to play</h2>
@@ -40,9 +48,16 @@ export default function Home() {
             or voided an hour after an abandoned accept. No friend at hand? Accept one of the open dares in the lobby.
           </p>
         </div>
+        <div className="legend" aria-label="What a gift can be">
+          <span><Coal size={34} /> coal <b>0</b></span>
+          <span><Coins size={34} n={2} /> small gift <b>+2</b></span>
+          <span><Coins size={34} n={4} /> big gift <b>+5</b></span>
+          <span><Coins size={34} n={5} /> jackpot <b>+15</b></span>
+          <span><Krampus size={36} /> Krampus</span>
+        </div>
         <div className="card" style={{ marginTop: 16 }}>
           <h3>Published odds (per gift, drawn on-chain with FHE.randEuint8(16))</h3>
-          <table className="t">
+          <div className="tablewrap"><table className="t">
             <thead><tr><th>draw r (0–15)</th><th>round 1</th><th>round 2</th><th>round 3</th><th>round 4</th></tr></thead>
             <tbody>
               <tr><td>Krampus (r &lt; 2 + round)</td><td>2/16</td><td>3/16</td><td>4/16</td><td>5/16</td></tr>
@@ -51,7 +66,7 @@ export default function Home() {
               <tr><td>big gift +5 (11–14)</td><td colSpan={4}>4/16</td></tr>
               <tr><td>jackpot +15 (15)</td><td colSpan={4}>1/16</td></tr>
             </tbody>
-          </table>
+          </table></div>
           <p className="tiny muted">These odds hold for every elf gift and for two of your four gifts; your other two are the hidden sure Krampus and the sure jackpot (house places: one 8-bit FHE draw mod 12, each of the 12 placements 21 or 22 in 256; in a dare, your challenger's choice). A re-planted Krampus overwrites the target gift. The bound 16 is a power of two, so the draw has no modulo bias.</p>
         </div>
       </section>
@@ -78,6 +93,7 @@ export default function Home() {
       </section>
 
       <Footer />
+      </div>
     </main>
   );
 }
