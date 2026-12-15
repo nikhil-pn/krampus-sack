@@ -8,7 +8,7 @@ Where to post it:
 - Fallback: YouTube (unlisted is fine) or Loom.
 
 Setup:
-- Face cam (laptop or phone) in a corner over a screen recording of https://krampus-sack.vercel.app in Chrome on the
+- Face cam (laptop or phone) in a corner over a screen recording of https://krampus.exprmnts.fun in Chrome on the
   desktop. A second player on a phone for the dare. Use a fresh browser profile on both (or clear site data) so the gas
   drip and "Sealing your 20 possible moves" show.
 - Encrypting and mining take time. Speed up every wait x4 in the edit, with a small "x4" label on screen. Never cut a
