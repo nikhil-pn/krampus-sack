@@ -107,8 +107,8 @@ Script: [docs/VIDEO-SCRIPT.md](docs/VIDEO-SCRIPT.md).
 ## What we found when we attacked it
 
 We attacked our own contract first (15 attack tests, fixed in v4 and v5). Then blind AI review agents attacked v5 and
-v6 with exploit tests and a clear-text simulation. Each confirmed finding was fixed in the next version and re-run as a
-test in [`Fixes.ts`](contracts/test/Fixes.ts):
+v6 with exploit tests and a clear-text simulation. Every finding but one was fixed in the next version, with a test
+([`Fixes.ts`](contracts/test/Fixes.ts) re-runs the exploits; [`Dare.ts`](contracts/test/Dare.ts) covers the symmetric dare and the ambush bits):
 - **On v5, fixed in v6:** a sybil rival who played first previewed the challenger's paid game; after a void, one side's
   reveal handed the other perfect information; the daily paid slot was spent at open; a dare could be offered after the
   result was known.
