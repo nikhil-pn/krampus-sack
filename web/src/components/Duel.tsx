@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { loadBurner, type Burner } from "@/lib/burner";
 import { makeSdk } from "@/lib/sdk";
-import { DUEL_PRIZE, DUEL_STATE, STATUS, addrUrl, challengerWon, txUrl, wasTie } from "@/lib/chain";
+import { DUEL_PRIZE, DUEL_PRIZES_PER_DAY, DUEL_STATE, STATUS, addrUrl, challengerWon, txUrl, wasTie } from "@/lib/chain";
 import * as G from "@/lib/game";
 import { Lock } from "./Art";
 
 const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
 
-function Side({ label, id, info, won }: { label: string; id: bigint; info: G.GameInfo | null; won: boolean | null }) {
+function Side({ label, id, info, won, waiting }: { label: string; id: bigint; info: G.GameInfo | null; won: boolean | null; waiting?: boolean }) {
   return (
     <div className={`card ${won ? "duel-invite" : ""}`}>
       <div className="row between"><b>{label}</b>{won && <span className="badge">winner</span>}</div>
@@ -18,7 +18,7 @@ function Side({ label, id, info, won }: { label: string; id: bigint; info: G.Gam
       {info ? (
         <div className="kv small">
           <span className="muted">guest</span><a className="mono v" href={addrUrl(info.guest)} target="_blank" rel="noreferrer">{short(info.guest)}</a>
-          <span className="muted">progress</span><span className="v">{info.status === 1 ? (info.round < 4 ? `round ${info.round + 1} of 4` : "sack empty") : STATUS[info.status]}</span>
+          <span className="muted">progress</span><span className="v">{waiting ? "waiting for a rival" : info.status === 1 ? (info.round < 4 ? `round ${info.round + 1} of 4` : "sack empty") : STATUS[info.status]}</span>
           <span className="muted">haul</span><span className="v mono cipher"><Lock size={10} /> ciphertext</span>
         </div>
       ) : <p className="muted small">…</p>}
@@ -73,16 +73,16 @@ export default function Duel({ id }: { id: string }) {
       {!d ? <div className="wait"><div className="spinner" />Reading the duel from Sepolia…</div> : ci?.status === 0 ? <p>No such sack.</p> : (
         <>
           <div className="duelboard">
-            <Side label="Challenger" id={d.challengeId} info={ci} won={winner === null ? null : winner === "challenger"} />
+            <Side label="Challenger" id={d.challengeId} info={ci} won={winner === null ? null : winner === "challenger"} waiting={G.isWaiting(d)} />
             <div className="vs">vs</div>
             {d.rivalId > 0n ? <Side label="Rival" id={d.rivalId} info={ri} won={winner === null ? null : winner === "rival"} /> : (
               <div className="card">
                 <b>Rival</b>
                 <h3 style={{ marginTop: 6 }}>Open seat</h3>
-                {ci?.sackRevealed ? <p className="muted small">This sack was revealed, so it can no longer be duelled.</p> : !d.offered ? <p className="muted small">Not offered as a duel yet. Only the sack's own player can offer it (nobody can be dragged into a duel).</p> : (
+                {ci?.sackRevealed ? <p className="muted small">This sack was revealed, so it can no longer be duelled.</p> : d.state === 5 ? <p className="muted small">The challenger cancelled this dare before anyone accepted; their sack is a solo game now.</p> : !d.offered ? <p className="muted small">Not offered as a duel yet. Only the sack's own player can offer it (nobody can be dragged into a duel).</p> : (
                   <>
-                    <p className="muted small">Play this sack with Krampus and the jackpot where the challenger hid them. Neither of you will see the other's haul.</p>
-                    <Link className="btn" href={`/?duel=${d.challengeId}`}>Accept the duel</Link>
+                    <p className="muted small">The challenger hid Krampus and the jackpot in your copy and is waiting. Hide Krampus and the jackpot in their sack. They can't see where; neither can you see where they hid yours. Then you both play at the same time.</p>
+                    <Link className="btn" href={`/?duel=${d.challengeId}`}>Pick your hiding places and accept</Link>
                   </>
                 )}
               </div>
@@ -91,9 +91,10 @@ export default function Duel({ id }: { id: string }) {
 
           <div className="card">
             <h3>Duel status: {DUEL_STATE[d.state]}</h3>
-            {d.state === 0 && d.offered && <p className="muted small">Waiting for someone to accept. Share <span className="mono">{typeof window !== "undefined" ? window.location.origin : ""}/?duel={d.challengeId.toString()}</span>.</p>}
-            {d.state === 1 && <p className="muted small">Both players share the same 12 encrypted elf gifts and the same three elves; the rival's own four gifts carry the challenger's sealed hiding places. When both sacks are open, the contract compares the two hauls with FHE.gt / FHE.lt and makes only the outcome publicly decryptable; equal hauls go to Krampus's coin, an FHE random bit. A duel not finished within an hour of the accept can be voided by anyone.</p>}
-            {d.state === 4 && <p className="muted small">Voided: it wasn't finished within an hour of the accept. If exactly one sack had been opened, that side took the prize by forfeit (see the DuelForfeited event); otherwise nobody did. Both sacks can be revealed.</p>}
+            {d.state === 0 && d.offered && <p className="muted small">The challenger sealed where Krampus and the jackpot hide in the rival's sack and is waiting at round 1: their sack can't be played until a rival accepts. Share <span className="mono">{typeof window !== "undefined" ? window.location.origin : ""}/?duel={d.challengeId.toString()}</span>.</p>}
+            {d.state === 5 && <p className="muted small">Cancelled: the challenger withdrew the dare before anyone accepted, and plays the sack alone with the house's hiding places.</p>}
+            {d.state === 1 && <p className="muted small">Both players share the same 12 encrypted elf gifts, the same other draws and the same three elves, and play at the same time. Each player's four gifts carry the hiding places the other sealed: the challenger chose the rival's, the rival chose the challenger's when accepting. When both sacks are open, the contract compares the two hauls with FHE.gt / FHE.lt and makes only the outcome publicly decryptable; equal hauls go to Krampus's coin, an FHE random bit. A dare not finished within 6 hours of the accept can be voided by anyone.</p>}
+            {d.state === 4 && <p className="muted small">Voided: it wasn't finished within 6 hours of the accept. If exactly one sack had been opened and the other side had played at least one round, the side that opened took the prize by forfeit (see the DuelForfeited event); otherwise the dare was called off with no prize. Both sacks can be revealed.</p>}
             {d.state === 2 && (
               <>
                 <p className="muted small">Both sacks are open and the encrypted comparison is ready. Anyone can fetch its KMS proof and settle the duel; the contract checks the proof with FHE.checkSignatures.</p>
@@ -102,8 +103,8 @@ export default function Duel({ id }: { id: string }) {
             )}
             {settled && (
               <p>
-                <b>{tie ? `A tie: the same haul on the same elves. Krampus's coin went to sack #${(winner === "challenger" ? d.challengeId : d.rivalId).toString()} (+${DUEL_PRIZE} cUSDT).` : `Sack #${(winner === "challenger" ? d.challengeId : d.rivalId).toString()} won the duel (+${DUEL_PRIZE} cUSDT).`}</b>{" "}
-                <span className="muted small">Verified on-chain with a KMS decryption proof. Neither haul was ever revealed; each player can now choose to reveal and replay their own sack.</span>
+                <b>{tie ? `A tie: equal hauls. Krampus's coin gave the dare to sack #${(winner === "challenger" ? d.challengeId : d.rivalId).toString()} (+${DUEL_PRIZE} cUSDT).` : `Sack #${(winner === "challenger" ? d.challengeId : d.rivalId).toString()} won the dare (+${DUEL_PRIZE} cUSDT).`}</b>{" "}
+                <span className="muted small">Verified on-chain with a KMS decryption proof. Neither haul was ever revealed; each player can now choose to reveal and replay their own sack. The prize is paid at most {DUEL_PRIZES_PER_DAY} times a day per player.</span>
               </p>
             )}
             {busy && <div className="wait"><div className="spinner" />{busy}</div>}
@@ -114,8 +115,9 @@ export default function Duel({ id }: { id: string }) {
             <h3>What is public and what isn't</h3>
             <table className="t small">
               <tbody>
-                <tr><td>The 12 elf gifts both games share</td><td><Lock size={10} /> encrypted, the same ciphertexts in both games</td></tr>
+                <tr><td>The 12 elf gifts and other draws both games share</td><td><Lock size={10} /> encrypted, the same ciphertexts in both games</td></tr>
                 <tr><td>Where the challenger hid the rival's Krampus and jackpot</td><td><Lock size={10} /> encrypted; the challenger can read it, the rival only after opening their sack</td></tr>
+                <tr><td>Where the rival hid the challenger's Krampus and jackpot</td><td><Lock size={10} /> encrypted; the rival can read it, the challenger only after opening their sack</td></tr>
                 <tr><td>Each player's haul, moves and bell plans</td><td><Lock size={10} /> encrypted, readable only by that player</td></tr>
                 <tr><td>The elves' stop thresholds</td><td><Lock size={10} /> encrypted, identical in both games</td></tr>
                 <tr><td>Who won the duel (and whether it was a tie)</td><td>public once both sacks are open (FHE comparison + KMS proof)</td></tr>
