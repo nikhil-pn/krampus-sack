@@ -3,6 +3,7 @@
 // Run: DEPLOYER_PRIVATE_KEY=... RIVAL_PRIVATE_KEY=... npx hardhat run scripts/duel.ts --network sepolia
 // Optional: MOVES_A / MOVES_B = "r1,r2,r3,s" (r<plan> = reach with bell plan, s = stay), REVEAL=0 to skip reveals.
 import { ethers, fhevm, network } from "hardhat";
+import { publicDecryptRetry } from "./retry";
 import { FhevmType } from "@fhevm/hardhat-plugin";
 import fs from "fs";
 import { replay, EVENT_NAMES } from "../shared/replay";
@@ -63,14 +64,14 @@ async function main() {
   for (const [who, id, name] of [[alice, a, "challenger"], [bob, b, "rival"]] as const) {
     rc = await (await sack.connect(who).openSack(id)).wait();
     lap(`${name} openSack #${id} tx ${rc.hash} gas ${rc.gasUsed}`);
-    const pub = await fhevm.publicDecrypt([await sack.winnerHandle(id)]);
+    const pub = await publicDecryptRetry(fhevm, [await sack.winnerHandle(id)]);
     const seat = Number(Object.values(pub.clearValues)[0]);
     rc = await (await sack.crown(id, seat, pub.decryptionProof)).wait();
     lap(`${name} crown #${id}: seat ${seat} ${seat === 0 ? "(beat the elves)" : "(an elf won)"} tx ${rc.hash}`);
   }
   const [, state, , result] = await sack.duelInfo(a);
   lap(`duel state after both opens: ${["open", "live", "judged", "settled"][Number(state)]}, result handle ${result}`);
-  const pub = await fhevm.publicDecrypt([result]);
+  const pub = await publicDecryptRetry(fhevm, [result]);
   const outcome = Number(Object.values(pub.clearValues)[0]);
   rc = await (await sack.settleDuel(a, outcome, pub.decryptionProof)).wait();
   lap(`settleDuel (checkSignatures): ${OUT[outcome]} tx ${rc.hash} gas ${rc.gasUsed}`);
@@ -88,7 +89,7 @@ async function main() {
       const all = [...o, ...e, ...p, th[1], th[2], th[3], ...hl];
       const clear: number[] = [];
       for (let i = 0; i < all.length; i += 16) {
-        const res = await fhevm.publicDecrypt(all.slice(i, i + 16));
+        const res = await publicDecryptRetry(fhevm, all.slice(i, i + 16));
         for (const h of all.slice(i, i + 16)) clear.push(Number(res.clearValues[h]));
       }
       const thresholds = [0, ...clear.slice(48, 51)];

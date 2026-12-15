@@ -4,6 +4,7 @@
 // planned on elf N, s = stay), REVEAL=0 to keep the games sealed, TAG=v5 for the log file name,
 // OFFER=1 to offer each sack as a duel right after filling it (an open "dare" anyone can accept; implies REVEAL=0).
 import { ethers, fhevm, network } from "hardhat";
+import { publicDecryptRetry } from "./retry";
 import { FhevmType } from "@fhevm/hardhat-plugin";
 import fs from "fs";
 import { replay, EVENT_NAMES } from "../shared/replay";
@@ -55,7 +56,7 @@ async function playOne(reachPlan: [boolean, number][]) {
   rc = await (await sack.openSack(id)).wait();
   lap(`openSack tx ${rc.hash} gas ${rc.gasUsed}`);
   const wH = await sack.winnerHandle(id);
-  const pub = await fhevm.publicDecrypt([wH]);
+  const pub = await publicDecryptRetry(fhevm, [wH]);
   const seat = Number(Object.values(pub.clearValues)[0]);
   lap(`public decrypt: winner seat ${seat}`);
   rc = await (await sack.crown(id, seat, pub.decryptionProof)).wait();
@@ -70,7 +71,7 @@ async function playOne(reachPlan: [boolean, number][]) {
   const all = [...o, ...e, ...p, th[1], th[2], th[3], ...hl];
   const clear: number[] = [];
   for (let i = 0; i < all.length; i += 16) {
-    const res = await fhevm.publicDecrypt(all.slice(i, i + 16));
+    const res = await publicDecryptRetry(fhevm, all.slice(i, i + 16));
     for (const h of all.slice(i, i + 16)) clear.push(Number(res.clearValues[h]));
   }
   const thresholds = [0, ...clear.slice(48, 51)];

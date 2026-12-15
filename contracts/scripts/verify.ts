@@ -2,6 +2,7 @@
 // Public-decrypts the full history through the Zama relayer and replays it with the shared rules.
 // Run: GAME=2 npx hardhat run scripts/verify.ts --network sepolia
 import { ethers, fhevm, network } from "hardhat";
+import { publicDecryptRetry } from "./retry";
 import fs from "fs";
 import { replay, EVENT_NAMES } from "../shared/replay";
 
@@ -32,7 +33,7 @@ async function main() {
   const all = [...o, ...e, ...p, th[1], th[2], th[3], ...hl];
   const clear: number[] = [];
   for (let i = 0; i < all.length; i += 16) {
-    const res = await fhevm.publicDecrypt(all.slice(i, i + 16));
+    const res = await publicDecryptRetry(fhevm, all.slice(i, i + 16));
     for (const h of all.slice(i, i + 16)) clear.push(Number(res.clearValues[h]));
   }
   const [origin, events, plans] = [clear.slice(0, 16), clear.slice(16, 32), clear.slice(32, 48)];
