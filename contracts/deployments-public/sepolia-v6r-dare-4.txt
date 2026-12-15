@@ -1,0 +1,18 @@
+  27.6s  newGame #4 tx 0x966297d5fae8f76fb82b7af8f72ae2c58475f8f0bf548bbd0d3917f4685bbe8f gas 10269323
+  79.6s  offerDuel #4: sealed dare (Krampus in the rival's gift 2, jackpot in gift 1; encrypted) tx 0x7168b345a3f00a61223f415760278957d2171a9e3f291237cdadf4e52a18256a gas 1172388
+ 105.5s  round 1 inputs encrypted (reach=true, plan=elf 2)
+ 126.4s  round 1 tx 0x4c65bae4bf64c47c7ccff4377f35b1e85d5b31e071c945b171a00f2323614379 gas 9441039
+ 135.6s  round 1 private view: pulled "big gift", haul 5, leading elf = seat 3
+ 161.4s  round 2 inputs encrypted (reach=true, plan=elf 1)
+ 170.7s  round 2 tx 0xb133518007a7b0574085ee35fa6bda76224217f50a9096f6f57e972138be7081 gas 9363147
+ 185.5s  round 2 private view: pulled "Krampus (bell rang)", haul 5, leading elf = seat 3
+ 211.3s  round 3 inputs encrypted (reach=true, plan=elf 3)
+ 219.8s  round 3 tx 0x28cb1886e07f7ee33c8777d2f96fdb52aeb8df8ce9f8d7d038a25391c0661b54 gas 9363143
+ 236.2s  round 3 private view: pulled "jackpot", haul 20, leading elf = seat 1
+ 262.3s  round 4 inputs encrypted (reach=false, plan=elf 1)
+ 276.1s  round 4 tx 0x4974db5ac7b05c8af53aad5badbb0bceb3d0f72cda6dcdb86e192a5c9c61c7bc gas 8281385
+ 285.3s  round 4 private view: pulled "stayed by the fire", haul 21, leading elf = seat 1
+ 319.3s  openSack tx 0x3531f8310efc99805f4830b498b8e7d6c20c3423f38c28a4253c509b7bb9a47c gas 3033135
+ 322.5s  public decrypt: winner seat 0
+ 325.9s  crown (checkSignatures) tx 0xcfd53622c3716a1f3e150ae3afa505f072a58a18a13a0f2ef0343b84bd5dccf3 gas 480550
+ 329.4s  guest's private cUSDT balance: 141 (this game paid 63; won: haul x3)

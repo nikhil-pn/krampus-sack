@@ -53,7 +53,7 @@ async function main() {
   const out: string[] = [];
   out.push("# On-chain proof", "");
   out.push(`Generated from the contract's own events by [\`contracts/scripts/proof.ts\`](../contracts/scripts/proof.ts) at block ${head} (${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC). Re-run it with no key: \`npx hardhat run scripts/proof.ts --network sepolia\`.`, "");
-  out.push(`- Contract v5: [\`${dep.KrampusSack}\`](https://sepolia.etherscan.io/address/${dep.KrampusSack}), deployed in ${tx(dep.deployTx, "this transaction")} (block ${dep.deployBlock}); treasury funded with 1,000,000 test cUSDT in ${tx(dep.treasuryTx, "this transaction")}. Source verified on [Sourcify](https://repo.sourcify.dev/11155111/${dep.KrampusSack}).`);
+  out.push(`- Contract v6: [\`${dep.KrampusSack}\`](https://sepolia.etherscan.io/address/${dep.KrampusSack}), deployed in ${tx(dep.deployTx, "this transaction")} (block ${dep.deployBlock}); treasury funded with 1,000,000 test cUSDT in ${tx(dep.treasuryTx, "this transaction")}. Source verified on [Sourcify](https://repo.sourcify.dev/11155111/${dep.KrampusSack}).`);
   out.push(`- **${gs.length} games**, ${crowned.length} crowned (guest ${guestWins} : elves ${crowned.length - guestWins}), ${gs.filter((g) => g.reveal).length} revealed for public replay, **${ds.length} duels** (${ds.filter((d) => d.settle).length} settled), ${txCount} transactions that emitted game events.`);
   out.push(`- Hauls and payouts are not in this table: they are encrypted. Only the crowned seat, the duel outcome and (after a reveal) a game's full history are public.`, "");
 
@@ -78,7 +78,7 @@ async function main() {
   out.push("## Earlier versions", "");
   out.push("Each earlier contract is kept with its record in [`contracts/deployments-public/`](../contracts/deployments-public/), and the timed CLI logs of full games are next to it (`sepolia-<version>-game-*.txt`, `*-smoke-game-*.txt`, `*-duel-*.txt`).", "");
   out.push("| Version | Contract | Games |", "|---|---|---|");
-  for (const v of ["v1", "v2", "v3", "v4"]) {
+  for (const v of ["v1", "v2", "v3", "v4", "v5"]) {
     const f = `deployments-public/${network.name}-${v}.json`;
     if (!fs.existsSync(f)) continue;
     const r = JSON.parse(fs.readFileSync(f, "utf8"));

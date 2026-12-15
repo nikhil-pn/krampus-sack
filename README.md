@@ -29,7 +29,7 @@ Only the winner is ever revealed. Prizes are confidential cUSDT (ERC-7984).
 > - **One transaction per round** resolves you and all three elves inside FHE. The elves read the encrypted hauls and aim Krampus at whoever leads, which can be you, and you can't see it coming.
 > - **Sealed dares.** You choose, encrypted, which of a friend's four gifts is Krampus and which is the jackpot. They play your sack against the same elves and learn your choice only when their own sack is open. The two hauls are compared with `FHE.gt`/`FHE.lt` and only the outcome is published, with a KMS proof checked on-chain. Equal hauls go to Krampus's encrypted coin (`FHE.randEbool`). The outcome then says "tie", so each player learns that the other's haul equalled their own.
 > - **A private recap** at `openSack`: only you can decrypt where Krampus and the jackpot were, your place at the table, and the rounds in which an elf's bell ambushed you. The chain still shows only the winning seat.
-> - **Every game is recorded:** {{GAMES}} games and {{DUELS}} dares on this contract so far, each transaction linked in [PROOF.md](docs/PROOF.md). Any revealed game replays with **no wallet and no key**, hiding places included: `GAME=1 npx hardhat run scripts/verify.ts --network sepolia`. The verify page also tells the story of the night.
+> - **Every game is recorded:** 12 games and 2 settled dares (one played from a browser) as of block 12340005 on this contract so far, each transaction linked in [PROOF.md](docs/PROOF.md). Any revealed game replays with **no wallet and no key**, hiding places included: `GAME=1 npx hardhat run scripts/verify.ts --network sepolia`. The verify page also tells the story of the night.
 > - **Attacked, then fixed:** 56 tests in CI, including a 15-test [attack suite](docs/SECURITY.md). An independent review of v5 confirmed four weaknesses in the duel and the daily cap. v6 fixes all four, and [`Fixes.ts`](contracts/test/Fixes.ts) re-runs each exploit against v6.
 > - **We left dares for you:** the lobby lists sacks our team sealed as dares. Accept one and play against a real player's hiding places, no second browser needed.
 >
@@ -202,7 +202,7 @@ A losing seat's haul is never decrypted unless its player reveals the sack.
 |---|---|
 | KrampusSack v6 | [`0xA991EB979262100FE12F1D9f29A101c78212eA7b`](https://sepolia.etherscan.io/address/0xA991EB979262100FE12F1D9f29A101c78212eA7b) (block 12339863) · [Sourcify](https://repo.sourcify.dev/11155111/0xA991EB979262100FE12F1D9f29A101c78212eA7b) |
 | Prize token | cUSDTMock (ERC-7984) [`0x4E7B06D78965594eB5EF5414c357ca21E1554491`](https://sepolia.etherscan.io/address/0x4E7B06D78965594eB5EF5414c357ca21E1554491), treasury funded with 1,000,000 test cUSDT |
-| Games / dares | {{GAMES}} games, {{DUELS}} dares so far: every transaction in [docs/PROOF.md](docs/PROOF.md); live counters on the site's [Hall of crowns](https://krampus-sack.vercel.app/#hall) |
+| Games / dares | 12 games, 2 settled dares as of block 12340005 so far: every transaction in [docs/PROOF.md](docs/PROOF.md); live counters on the site's [Hall of crowns](https://krampus-sack.vercel.app/#hall) |
 | Showcase | dare [/duel/1](https://krampus-sack.vercel.app/duel/1) · revealed game [/verify/1](https://krampus-sack.vercel.app/verify/1) |
 | Earlier versions | retired; v1–v5 (v5 was `0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052`) and their games are recorded in [`contracts/deployments-public/`](contracts/deployments-public/) |
 
