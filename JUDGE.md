@@ -9,7 +9,7 @@ Every transaction: [docs/PROOF.md](docs/PROOF.md).
 <!-- TODO(main): add "The 3-minute video: <link>." here -->
 
 **Krampus Sack in one line:** a push-your-luck gift game where the sack, the elves' moves and every haul stay encrypted
-on-chain; your four gifts hide a sure Krampus and a sure jackpot nobody can see, and in a sealed dare you and a friend
+on-chain; your four gifts hide a sure Krampus and a jackpot nobody can see, and in a sealed dare you and a friend
 each choose where they hide in the other's sack.
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
@@ -30,7 +30,7 @@ each choose where they hide in the other's sack.
 
 | Claim | Evidence |
 |---|---|
-| Real decisions every round: your four gifts always hide a sure Krampus and a sure jackpot you can't see, so the bell (aimed at an elf you choose) and the moment you stay matter | [How it works](README.md#how-it-works); the next-gift odds on the table come from your own decrypted events |
+| Real decisions every round: your four gifts always hide a sure Krampus and a jackpot you can't see (an elf's bell can still drop Krampus on top of the jackpot), so the bell (aimed at an elf you choose) and the moment you stay matter | [How it works](README.md#how-it-works); the next-gift odds on the table come from your own decrypted events |
 | Elves with hidden temperaments that gang up on the leader and keep reaching while they are behind (v7, after a blind playtester called the v6 elves soft) | `playRound` in [`KrampusSack.sol`](contracts/contracts/KrampusSack.sol); test `v7 elves chase the leader…` |
 | **Symmetric sealed dares** against a real person: each of you hides Krampus and the jackpot in the other's sack, and you play the same sack at the same time | [Try it: dare a friend](README.md#2-dare-a-friend-two-browsers-or-a-phone); test `v7 symmetric dare…` in [`Dare.ts`](contracts/test/Dare.ts) |
 | Payoff moments after the game: a private recap (where they hid, your place, which rounds an elf ambushed you) and the story of the night on the verify page | the result screen; `/verify/<id>` |
@@ -71,7 +71,7 @@ table and the ACL (who can decrypt what) are in the [README](README.md#why-it-ha
 |---|---|
 | Live on Sepolia v7 with a funded treasury (1,000,000 test cUSDT) | [`deployments-public/sepolia.json`](contracts/deployments-public/sepolia.json), [Live on Sepolia](README.md#live-on-sepolia) |
 | Full solo games and dares played on v7 from the CLI and the browser: filled, played, opened, crowned, settled and revealed<!-- counts:start -->. On v7 so far: 11 games from 6 addresses, 5 crowned (guest 2, elves 3), 5 revealed for public replay, 2 dares settled and 3 open, 57 transactions as of block 12341120.<!-- counts:end --> | [docs/PROOF.md](docs/PROOF.md) (generated from the contract's events by [`scripts/proof.ts`](contracts/scripts/proof.ts)); CLI logs in [`deployments-public/`](contracts/deployments-public/); one v7 dare, step by step with each transaction, in the [README](README.md#live-on-sepolia) ([log](contracts/deployments-public/sepolia-v7-duel-3.txt)) |
-| Every transaction stays under the EIP-7825 per-transaction gas cap on Sepolia: on v7 the largest is `newGame` at 10.58M of 16.78M, a round is 8.4–10.1M, `acceptDuel` 9.61M | the CLI logs in [`deployments-public/`](contracts/deployments-public/) print each transaction's gas; test `DEFENCE: every transaction fits under the EIP-7825 per-tx gas cap…` |
+| Every transaction stays under the EIP-7825 per-transaction gas cap on Sepolia: on v7 the largest is `newGame` at up to 10.67M of 16.78M (64%), a round is 8.4–10.1M, `acceptDuel` 9.61M | the CLI logs in [`deployments-public/`](contracts/deployments-public/) print each transaction's gas; test `DEFENCE: every transaction fits under the EIP-7825 per-tx gas cap…` |
 | Seven versions deployed during the event; each earlier contract and its games are kept | [versions table](README.md#live-on-sepolia) |
 
 ## Demo quality
