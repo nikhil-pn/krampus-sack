@@ -98,9 +98,10 @@ async function send(b: Burner, functionName: string, args: readonly unknown[]) {
   return receipt;
 }
 
-export async function startGame(sdk: ZamaSDK, b: Burner) {
+/** Fill a new sack, or (duelOf > 0) accept a duel and play that exact sealed sack. */
+export async function startGame(sdk: ZamaSDK, b: Burner, duelOf: bigint = 0n) {
   const bundle = await prepareBundle(sdk, b.account.address);
-  const receipt = await send(b, "newGame", []);
+  const receipt = duelOf > 0n ? await send(b, "acceptDuel", [duelOf]) : await send(b, "newGame", []);
   let id: bigint | null = null;
   for (const log of receipt.logs) {
     try {
@@ -131,6 +132,52 @@ export async function crownWinner(sdk: ZamaSDK, b: Burner, id: bigint) {
   const seat = Number(res.clearValues[h]);
   const receipt = await send(b, "crown", [id, seat, res.decryptionProof]);
   return { seat, hash: receipt.transactionHash };
+}
+
+// ------------------------------------------------------------------ duels
+
+export type DuelView = {
+  challengeId: bigint; // the challenger's game id = the duel id
+  rivalId: bigint; // 0 while nobody has accepted
+  state: number; // 0 open, 1 live, 2 judged, 3 settled, 4 void
+  outcome: number; // once settled: 0 challenger won, 1 tie → coin to challenger, 2 rival won, 3 tie → coin to rival
+  result: Hex;
+  mine: "challenger" | "rival";
+  offered: boolean; // the challenger offered the sack (a rival can only accept an offered sack)
+};
+
+/** The duel a game belongs to, from either side. */
+export async function readDuel(b: Pick<Burner, "publicClient">, id: bigint): Promise<DuelView> {
+  const cid = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "challengeOf", args: [id] })) as bigint;
+  const challengeId = cid > 0n ? cid : id;
+  const [r, offered] = await Promise.all([
+    b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "duelInfo", args: [challengeId] }) as Promise<unknown> as Promise<any[]>,
+    b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "duelOffered", args: [challengeId] }) as Promise<unknown> as Promise<boolean>,
+  ]);
+  return { challengeId, rivalId: r[0] as bigint, state: Number(r[1]), outcome: Number(r[2]), result: r[3] as Hex, mine: cid > 0n ? "rival" : "challenger", offered };
+}
+
+/** Offer your sack as a duel (guest only). Nobody can accept a sack that wasn't offered. */
+export async function offerDuel(b: Burner, id: bigint) {
+  return (await send(b, "offerDuel", [id])).transactionHash;
+}
+
+/** Void a duel that is still not judged an hour after the rival accepted (anyone may do this). */
+export async function voidDuel(b: Burner, challengeId: bigint) {
+  return (await send(b, "voidDuel", [challengeId])).transactionHash;
+}
+
+/** Fetch the KMS proof of a judged duel and settle it on-chain (anyone may do this). */
+export async function settleDuel(sdk: ZamaSDK, b: Burner, challengeId: bigint) {
+  const d = await readDuel(b, challengeId);
+  const res = await sdk.decryption.decryptPublicValues([d.result]);
+  const outcome = Number(res.clearValues[d.result]);
+  const receipt = await send(b, "settleDuel", [challengeId, outcome, res.decryptionProof]);
+  return { outcome, hash: receipt.transactionHash };
+}
+
+export async function readDuelWins(b: Pick<Burner, "publicClient" | "account">) {
+  return Number(await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "duelWins", args: [b.account.address] }));
 }
 
 export async function revealSack(b: Burner, id: bigint) {

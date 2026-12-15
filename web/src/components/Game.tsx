@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ZamaSDK } from "@zama-fhe/sdk";
 import { loadBurner, type Burner } from "@/lib/burner";
 import { makeSdk } from "@/lib/sdk";
-import { SACK_ADDRESS, addrUrl, sackAbi, txUrl } from "@/lib/chain";
+import { DUEL_PRIZE, DUEL_WINDOW, SACK_ADDRESS, addrUrl, challengerWon, sackAbi, txUrl, wasTie } from "@/lib/chain";
 import * as G from "@/lib/game";
 import { Bell, Coal, Coins, Crown, Elf, Fire, Gift, Guest, Krampus, Lock, OpenGift } from "./Art";
 
@@ -34,6 +34,18 @@ function eventText(ev: number, plan?: number) {
   }
 }
 const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
+type Invite = { id: bigint; guest: string; ok: boolean; reason: string };
+/** Duel outcome from this player's side. outcome: 0 challenger won, 1 tie → coin to the challenger, 2 rival won, 3 tie → coin to the rival. */
+function duelVerdict(d: G.DuelView) {
+  if (d.state === 4) return { title: "The duel was voided", sub: "It wasn't finished within an hour of the accept, so nobody took the prize. Both sacks can now be revealed." };
+  const won = challengerWon(d.outcome) === (d.mine === "challenger");
+  if (wasTie(d.outcome)) return won
+    ? { title: "Tie, and Krampus's coin fell your way", sub: `Same sack, same haul. The tie was settled by an encrypted coin (FHE.randEbool) drawn when the duel was judged: +${DUEL_PRIZE} cUSDT to you. Neither of you ever saw the other's number.` }
+    : { title: "Tie, and Krampus's coin went to your rival", sub: "Same sack, same haul. The tie was settled by an encrypted coin (FHE.randEbool) drawn when the duel was judged. Neither of you ever saw the other's number." };
+  return won
+    ? { title: "You won the duel", sub: `Your haul beat your rival's on the same sealed sack. +${DUEL_PRIZE} cUSDT, paid confidentially. Neither haul was ever revealed.` }
+    : { title: "Your rival won the duel", sub: "Their haul beat yours on the same sealed sack. Only the outcome is public; your haul stays yours." };
+}
 const BANTER = [
   "Holly rummages elbow-deep in the sack…",
   "Tinsel shakes a box next to his ear…",
@@ -67,6 +79,13 @@ export default function Game() {
   const [stocking, setStocking] = useState<number | null>(null);
   const [stats, setStats] = useState<{ crowns: number; played: number } | null>(null);
   const [step, setStep] = useState(0);
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [duel, setDuel] = useState<G.DuelView | null>(null);
+  const [rivalInfo, setRivalInfo] = useState<G.GameInfo | null>(null);
+  const [pastDuel, setPastDuel] = useState<G.DuelView | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [offering, setOffering] = useState(false);
+  const settling = useRef(false);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
 
@@ -88,6 +107,17 @@ export default function Game() {
     return v;
   }, [planTouched, refreshPublicHandles]);
 
+  const refreshDuel = useCallback(async (b: Burner, gid: bigint) => {
+    const d = await G.readDuel(b, gid);
+    const inDuel = d.rivalId > 0n;
+    setDuel(d);
+    if (inDuel) {
+      const other = d.mine === "challenger" ? d.rivalId : d.challengeId;
+      setRivalInfo(await G.readGame(b, other));
+    } else setRivalInfo(null);
+    return d;
+  }, []);
+
   // ---------------------------------------------------------------- boot
   useEffect(() => {
     let cancelled = false;
@@ -103,21 +133,43 @@ export default function Game() {
         G.prepareBundle(sdk, b.account.address).then(() => !cancelled && setBundleReady(true)).catch(() => {});
         setStats(await G.readStats(b));
         const last = await G.lastGame(b);
-        if (last > 0n) {
+        // A duel link: /?duel=<challenger's game id>
+        const q = new URLSearchParams(window.location.search).get("duel");
+        let inviteOk = false;
+        if (q && /^\d+$/.test(q) && BigInt(q) > 0n) {
+          const cid = BigInt(q);
+          const [gi, d] = await Promise.all([G.readGame(b, cid), G.readDuel(b, cid)]);
+          const me = b.account.address.toLowerCase();
+          let reason = "";
+          if (gi.status === 0) reason = `sack #${q} does not exist`;
+          else if (d.rivalId > 0n && d.rivalId === last) reason = "";
+          else if (gi.guest.toLowerCase() === me) reason = "that is your own sack: send the link to a friend";
+          else if (d.mine === "rival") reason = `sack #${q} is itself a duel rival and can't be duelled again`;
+          else if (d.rivalId > 0n) reason = `sack #${q} already has a rival`;
+          else if (gi.sackRevealed) reason = `sack #${q} was revealed, so its gifts are public`;
+          else if (!d.offered) reason = `sack #${q} hasn't been offered as a duel: ask your friend to press "Offer and copy link"`;
+          inviteOk = reason === "" && !(d.rivalId > 0n && d.rivalId === last);
+          setInvite({ id: cid, guest: gi.guest, ok: inviteOk, reason });
+        }
+        if (last > 0n && !inviteOk) {
           const gi = await G.readGame(b, last);
           if (gi.status === 1 && G.hasBundleFor(b.account.address, last)) {
             setBootMsg("Resuming your sack…");
             setId(last); setInfo(gi); setTxs(loadTxs(last));
             await peek(b, last, gi.round);
+            await refreshDuel(b, last);
             setPhase("choose");
             return;
           }
           if (gi.status === 2) {
             setId(last); setInfo(gi); setTxs(loadTxs(last));
             await peek(b, last, 4);
+            await refreshDuel(b, last);
             setPhase("crowning");
             return;
           }
+          const d = await G.readDuel(b, last);
+          if (d.rivalId > 0n) setPastDuel(d);
         }
         setPhase("lobby");
       } catch (e: any) {
@@ -132,17 +184,21 @@ export default function Game() {
   const fail = (e: any, back: Phase) => { console.error(e); setErr(e?.shortMessage || e?.message || String(e)); setPhase(back); };
 
   // ---------------------------------------------------------------- actions
-  async function onStart() {
+  async function onStart(duelOf: bigint = 0n) {
     if (!burner) return;
     setErr(""); setPhase("filling"); setWaitStart(Date.now()); setStep(0);
     try {
       await G.ensureFunds(burner);
       await G.prepareBundle(sdkRef.current!, burner.account.address);
       setStep(1);
-      const { id: gid, hash } = await G.startGame(sdkRef.current!, burner);
+      const { id: gid, hash } = await G.startGame(sdkRef.current!, burner, duelOf);
       setId(gid); setTxs([]); setView({ haul: 0, bell: true, active: true, whisper: 0, events: [null, null, null, null] });
-      setChoice({ reach: true, plan: 1 }); setPlanTouched(false); setStocking(null); setLastEvent(null);
-      addTx(gid, { label: "Fill the sack", hash, note: "16 gifts drawn with FHE.randEuint8(16). The chain stores 16 ciphertexts." });
+      setChoice({ reach: true, plan: 1 }); setPlanTouched(false); setStocking(null); setLastEvent(null); setPastDuel(null);
+      addTx(gid, duelOf > 0n
+        ? { label: `Accept the duel on sack #${duelOf}`, hash, note: "Your sack reuses the same 16 encrypted draws and elf temperaments. Nobody, you included, can decrypt them." }
+        : { label: "Fill the sack", hash, note: "16 gifts drawn with FHE.randEuint8(16). The chain stores 16 ciphertexts." });
+      if (duelOf > 0n) { setInvite(null); window.history.replaceState(null, "", "/"); }
+      await refreshDuel(burner, gid);
       setInfo(await G.readGame(burner, gid));
       await refreshPublicHandles(burner, gid);
       setBundleReady(false);
@@ -165,7 +221,22 @@ export default function Game() {
       const v = await peek(burner, id, gi.round);
       setLastEvent(v.events[round]); setLastPlan(choice.plan);
       setPhase("reveal");
-    } catch (e) { fail(e, "choose"); }
+    } catch (e) {
+      // The tx may have landed even though we stopped waiting (RPC timeout). Re-read the round so a
+      // retry uses the next round's sealed handles instead of resubmitting this round's.
+      try {
+        const gi = await G.readGame(burner, id);
+        setInfo(gi);
+        if (gi.round > round) {
+          const cs = loadChoices(id); cs[round] = choice; saveChoices(id, cs);
+          const v = await peek(burner, id, gi.round);
+          setLastEvent(v.events[round]); setLastPlan(choice.plan); setErr("");
+          setPhase("reveal");
+          return;
+        }
+      } catch {}
+      fail(e, "choose");
+    }
   }
 
   async function onOpen() {
@@ -190,6 +261,7 @@ export default function Game() {
       setInfo(await G.readGame(burner, id));
       setStocking(await G.decryptStocking(sdkRef.current!, burner));
       setStats(await G.readStats(burner));
+      await refreshDuel(burner, id);
       setPhase("done");
     } catch (e) { fail(e, "crowning"); }
   }
@@ -202,6 +274,64 @@ export default function Game() {
       addTx(id, { label: "Reveal the whole sack", hash, note: "You chose to make the full history public so anyone can replay it." });
       window.location.href = `/verify/${id}`;
     } catch (e) { fail(e, "done"); }
+  }
+
+  async function onSettleDuel(d: G.DuelView) {
+    if (!burner || id === null || settling.current) return;
+    settling.current = true;
+    try {
+      const { outcome, hash } = await G.settleDuel(sdkRef.current!, burner, d.challengeId);
+      addTx(id, { label: `Duel settled: ${["challenger won", "tie, coin to the challenger", "rival won", "tie, coin to the rival"][outcome] ?? outcome}`, hash, note: "KMS proof of the encrypted haul comparison, checked on-chain. Only the outcome is public." });
+      setStocking(await G.decryptStocking(sdkRef.current!, burner));
+    } catch (e) {
+      console.warn("settle", e); // the rival's browser may have settled first
+    } finally {
+      settling.current = false;
+      await refreshDuel(burner, id);
+    }
+  }
+
+  // While a duel is unresolved after our game, poll; settle it as soon as it is judged.
+  useEffect(() => {
+    if (!burner || id === null || !duel || duel.rivalId === 0n || duel.state >= 3) return;
+    const settleNow = duel.state === 2 && phase === "done";
+    if (settleNow) onSettleDuel(duel);
+    const t = setInterval(() => { if (settleNow) onSettleDuel(duel); else refreshDuel(burner, id).catch(() => {}); }, 12_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [burner, id, duel?.state, duel?.rivalId, phase]);
+
+  const challengeLink = id !== null ? `${typeof window !== "undefined" ? window.location.origin : ""}/?duel=${id}` : "";
+  const canChallenge = !!duel && duel.mine === "challenger" && duel.rivalId === 0n && !!info && !info.sackRevealed;
+  const duelOpen = !!duel && duel.rivalId > 0n && (duel.state === 1 || duel.state === 2);
+  const rivalStart = duel ? (duel.mine === "challenger" ? rivalInfo?.startedAt : info?.startedAt) : undefined;
+  const canVoid = !!duel && duel.state === 1 && !!rivalStart && now / 1000 > rivalStart + DUEL_WINDOW;
+  // Offering is an on-chain opt-in (nobody can drag your sack into a duel): one plain transaction, no FHE.
+  async function copyChallenge() {
+    if (!burner || id === null || !duel || offering) return;
+    if (!duel.offered) {
+      setOffering(true);
+      try {
+        const hash = await G.offerDuel(burner, id);
+        addTx(id, { label: "Offer this sack as a duel", hash, note: "A plain flag: one friend may now accept and play the same sealed sack. Nothing is decrypted." });
+        await refreshDuel(burner, id);
+      } catch (e) {
+        console.warn("offer", e);
+        setOffering(false);
+        return;
+      }
+      setOffering(false);
+    }
+    try { await navigator.clipboard.writeText(challengeLink); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
+  }
+
+  async function onVoidDuel() {
+    if (!burner || id === null || !duel) return;
+    try {
+      const hash = await G.voidDuel(burner, duel.challengeId);
+      addTx(id, { label: "Void the duel", hash, note: "Not finished within an hour of the accept: no prize, both sacks can be revealed." });
+    } catch (e) { console.warn("void", e); }
+    await refreshDuel(burner, id);
   }
 
   // ---------------------------------------------------------------- render helpers
@@ -241,8 +371,24 @@ export default function Game() {
               You play against three elves. Four rounds, sixteen wrapped gifts, one Krampus hiding in the sack, and more
               of him every round. Everything in the sack, every elf decision and every haul is encrypted on-chain.
             </p>
+            {invite?.ok && (
+              <div className="card duel-invite">
+                <h3>You have been challenged to a duel</h3>
+                <p className="muted small">
+                  <span className="mono">{short(invite.guest)}</span> dares you to play sack #{invite.id.toString()}: the exact same 16 sealed
+                  gifts against the same three elves. Neither of you can see the other's haul. When both sacks are open, the contract
+                  compares the two hauls under FHE and reveals only who won. The winner gets +{DUEL_PRIZE} cUSDT. As the rival, your sack is
+                  paid only through the duel: the challenger has already seen four of its draws.
+                </p>
+                <button className="btn big red" onClick={() => onStart(invite.id)} disabled={!burner}>Accept the duel</button>
+              </div>
+            )}
+            {invite && !invite.ok && invite.reason && <p className="small muted">Duel link: {invite.reason}.</p>}
+            {pastDuel && (
+              <p className="small">Your last sack is in a duel ({pastDuel.state === 3 ? "settled" : pastDuel.state === 4 ? "voided" : pastDuel.state === 2 ? "judged, waiting to be settled" : "your rival is still playing"}). <Link href={`/duel/${pastDuel.challengeId}`}>Open the duel</Link></p>
+            )}
             <div className="row wrapflex">
-              <button className="btn big" onClick={onStart} disabled={!burner}>Fill a new sack</button>
+              <button className={`btn big ${invite?.ok ? "ghost" : ""}`} onClick={() => onStart()} disabled={!burner}>Fill a new sack</button>
               <span className="muted small">{bundleReady ? "Your 20 moves are sealed and ready." : "Sealing your 20 possible moves in the background (once per game)…"}</span>
             </div>
           </div>
@@ -275,7 +421,7 @@ export default function Game() {
         {info && id !== null && phase !== "lobby" && phase !== "boot" && (
           <>
             <div className="row between wrapflex" style={{ marginBottom: 12 }}>
-              <h3>Sack #{id.toString()} <span className="muted small" style={{ fontFamily: "var(--font-body)", fontWeight: 400 }}>{info.status === 1 && info.round < 4 ? `round ${info.round + 1} of 4` : info.status === 1 ? "empty: open it" : info.status === 3 ? "crowned" : "opened"}</span></h3>
+              <h3>Sack #{id.toString()} {duel && duel.rivalId > 0n && <span className="badge">duel vs #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()}</span>} <span className="muted small" style={{ fontFamily: "var(--font-body)", fontWeight: 400 }}>{info.status === 1 && info.round < 4 ? `round ${info.round + 1} of 4` : info.status === 1 ? "empty: open it" : info.status === 3 ? "crowned" : "opened"}</span></h3>
               <div className="odds">
                 <span className="odd">Krampus <b>{kOdds}/16</b></span>
                 <span className="odd">coal <b>{6 - kOdds}/16</b></span>
@@ -349,7 +495,9 @@ export default function Game() {
         {phase === "choose" && info && info.round >= 4 && (
           <div className="reveal" style={{ marginTop: 16 }}>
             <h2>The sack is empty</h2>
-            <p className="muted">Open it: the contract finds the biggest haul under encryption and reveals only the winning seat. Your haul ({view?.haul ?? "?"}) is paid privately in cUSDT: ×3 if you won, as is if you didn't.</p>
+            <p className="muted">{duel?.mine === "rival"
+              ? <>Open it: the contract finds the biggest haul under encryption and reveals only the winning seat. As a duel rival your sack is paid only through the duel: if your haul ({view?.haul ?? "?"}) beats the challenger's, you get +{DUEL_PRIZE} cUSDT.</>
+              : <>Open it: the contract finds the biggest haul under encryption and reveals only the winning seat. Your haul ({view?.haul ?? "?"}) is paid privately in cUSDT: ×3 if you won, as is if you didn't.</>}</p>
             <button className="btn big" onClick={onOpen}>Open the sack</button>
           </div>
         )}
@@ -383,11 +531,27 @@ export default function Game() {
             {stocking !== null && (
               <p><b>Your stocking: {stocking} cUSDT</b> <span className="muted small">(confidential ERC-7984 balance, decrypted only for you)</span></p>
             )}
+            {duel && duel.rivalId > 0n && (
+              <div className="card duel-result" style={{ margin: "14px auto", maxWidth: 520 }}>
+                {duel.state >= 3 ? (() => { const v = duelVerdict(duel); return <><h3>{v.title}</h3><p className="muted small">{v.sub}</p></>; })()
+                  : duel.state === 2 ? <><h3>Comparing the two hauls…</h3><p className="muted small">Both sacks are open. The contract compared the hauls under FHE; fetching the KMS proof of the outcome and settling the duel on-chain.</p></>
+                  : <><h3>Waiting for your rival</h3><p className="muted small">Sack #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()} is {rivalInfo ? (rivalInfo.status === 1 ? `on round ${Math.min(rivalInfo.round + 1, 4)} of 4` : "opening") : "still playing"}. The duel settles itself when both sacks are open; this page checks every few seconds.</p>
+                      {canVoid && <button className="btn small-btn ghost" onClick={onVoidDuel}>Rival gone for an hour: void the duel</button>}</>}
+                <Link href={`/duel/${duel.challengeId}`} className="small">Duel page</Link>
+              </div>
+            )}
+            {canChallenge && (
+              <div className="card duel-invite" style={{ margin: "14px auto", maxWidth: 520 }}>
+                <h3>Challenge a friend to this exact sack</h3>
+                <p className="muted small">They play the same 16 sealed gifts against the same three elves. Neither of you sees the other's haul; the chain compares them under FHE and reveals only who won (+{DUEL_PRIZE} cUSDT; a tie goes to Krampus's encrypted coin). Offering is an on-chain opt-in: nobody can duel a sack you didn't offer.</p>
+                <div className="row wrapflex"><input className="linkbox mono" readOnly value={challengeLink} onFocus={(e) => e.currentTarget.select()} /><button className="btn" onClick={copyChallenge} disabled={offering}>{offering ? "Offering…" : copied ? "Copied" : duel?.offered ? "Copy link" : "Offer and copy link"}</button></div>
+              </div>
+            )}
             <div className="row wrapflex" style={{ justifyContent: "center", marginTop: 10 }}>
-              <button className="btn" onClick={onStart}>Fill a new sack</button>
-              <button className="btn ghost" onClick={onReveal}>Reveal and verify this sack</button>
+              <button className="btn" onClick={() => onStart()}>Fill a new sack</button>
+              <button className="btn ghost" onClick={onReveal} disabled={duelOpen} title={duelOpen ? "Locked until the duel is settled" : undefined}>Reveal and verify this sack</button>
             </div>
-            <p className="tiny muted" style={{ marginTop: 10 }}>Revealing is optional. It publishes every draw, move and bell plan of this game so anyone can replay it.</p>
+            <p className="tiny muted" style={{ marginTop: 10 }}>{duelOpen ? "Revealing is locked until the duel is settled: you both played this sack, so its gifts stay sealed until then." : canChallenge ? "Revealing is optional. It publishes every draw, move and bell plan of this game so anyone can replay it, and then the sack can no longer be duelled." : "Revealing is optional. It publishes every draw, move and bell plan of this game so anyone can replay it."}</p>
           </div>
         )}
       </div>
@@ -415,6 +579,19 @@ export default function Game() {
           </div>
           <p className="tiny muted" style={{ marginTop: 8 }}>Handles are pointers to FHE ciphertexts. The contract's ACL lets only your key decrypt yours.</p>
         </div>
+        {id !== null && phase !== "done" && (canChallenge || (duel && duel.rivalId > 0n)) && (
+          <div className="card split">
+            <h4>Duel</h4>
+            {canChallenge ? (
+              <>
+                <p className="tiny muted" style={{ margin: "0 0 8px" }}>Dare a friend to play this exact sealed sack. Neither of you sees the other's haul; only the winner is revealed.</p>
+                <div className="row"><input className="linkbox mono" readOnly value={challengeLink} onFocus={(e) => e.currentTarget.select()} /><button className="btn small-btn" onClick={copyChallenge} disabled={offering}>{offering ? "Offering…" : copied ? "Copied" : duel?.offered ? "Copy" : "Offer"}</button></div>
+              </>
+            ) : duel && (
+              <p className="tiny muted" style={{ margin: 0 }}>Same sealed sack as #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()}. {rivalInfo ? (rivalInfo.status === 1 ? `Your rival is on round ${Math.min(rivalInfo.round + 1, 4)} of 4.` : "Your rival has opened their sack.") : ""} Their haul is a ciphertext you can't read, and yours is to them. <Link href={`/duel/${duel.challengeId}`}>Duel page</Link></p>
+            )}
+          </div>
+        )}
         <div className="card">
           <h4 className="muted" style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: ".08em", margin: "0 0 6px" }}>Transactions</h4>
           {txs.length === 0 ? <p className="tiny muted">Nothing yet.</p> : (
