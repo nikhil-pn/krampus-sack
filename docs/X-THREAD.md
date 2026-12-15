@@ -32,10 +32,16 @@ At the end, an encrypted argmax reveals ONLY the winning seat (KMS proof checked
 Your haul is paid in confidential cUSDT (ERC-7984), ×3 if you win. The multiplier is picked under FHE, so nobody sees the amount.
 
 5/
-Fair and checkable: every gift is FHE.randEuint8(16) against published odds.
-After a game you can publish the full history, and the verify page replays it in your browser, re-deriving every elf move from their revealed thresholds. Everything must match the chain.
+Then dare a friend: they play your EXACT sealed sack (same 16 ciphertexts, same elves).
+Neither of you can see the other's haul, so neither knows the score to beat.
+When both sacks are open, the contract compares the hauls under FHE and publishes one thing: who won. A tie goes to Krampus's encrypted coin.
 
 6/
+Fair and checkable: every gift is FHE.randEuint8(16) against published odds.
+After a game you can publish the full history and replay it in your browser or from a terminal with no key, re-deriving every elf move from their revealed thresholds. Everything must match the chain.
+We attacked it ourselves too: 42 tests in CI, including a 15-test attack suite.
+
+7/
 No wallet popups: a burner + gas drip, and all 20 possible moves are encrypted in ONE shuffled proof up front, so each round is a single tx.
 
 Play: https://krampus-sack.vercel.app

@@ -7,10 +7,10 @@ Deadline: **14 Dec 2026 23:59 AoE = Tue 15 Dec 17:29 IST**.
 | Field | Answer |
 |---|---|
 | Project name | **Krampus Sack** (no "Zama" in the name; that is a form rule) |
-| One-liner | A push-your-luck holiday gift game where the sack, the elves' moves and every haul stay encrypted on-chain. Only the winner is ever revealed. |
+| One-liner | A push-your-luck holiday gift game where the sack, the elves' moves and every haul stay encrypted on-chain; duel a friend on the exact same sealed sack, and only the winner is ever revealed. |
 | GitHub (contracts + frontend) | https://github.com/nikhil-pn/krampus-sack |
 | Live demo | https://krampus-sack.vercel.app (or https://krampus.exprmnts.fun once DNS is set) |
-| Contract (Sepolia) | 0x3204575456Ec1bd0d6f8183632E9746B0B80F835 (source verified on Sourcify) |
+| Contract (Sepolia) | 0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052 (v5, source verified on Sourcify) |
 | Video (3 min, real person) | ⏳ X post link (preferred) or YouTube |
 | X thread / article | ⏳ link (draft in `docs/X-THREAD.md`) |
 | Team | ⏳ owner fills in: name, email, wallet, GitHub `nikhil-pn`, role "builder" |
@@ -38,16 +38,25 @@ When the sack is empty:
 
 Losing seats leak nothing.
 
+Duels (human vs human, on the same sealed sack): after filling a sack, the guest can offer it as a duel. A friend who
+accepts gets a game whose 16 draws and elf thresholds are the very same ciphertext handles (duplicate format: identical
+luck, different choices). Neither player can decrypt the other's haul, so neither knows the score to beat. When both
+sacks are open, the contract computes `FHE.gt`/`FHE.lt` on the two hauls (a tie goes to an `FHE.randEbool` coin) and
+makes only the outcome publicly decryptable; `settleDuel` checks the KMS proof and pays the winner 15 cUSDT. Both
+reveals are locked until the duel settles, duels are opt-in, and an abandoned duel can be voided after an hour.
+
 Why it needs FHE (the adversary is the player and anyone reading the chain): if the sack were public you would know where
 Krampus is. If the hauls and elf thresholds were public, you would know when you are the elves' target and exactly when
-to stop. If the re-plant were public, the target would dodge.
+to stop. If the re-plant were public, the target would dodge. If a duel rival's haul were public, the duel would be
+solved: you would know exactly what to beat and when it is safe to stop.
 
 Fairness:
 - on-chain FHE randomness with power-of-two bounds (no modulo bias);
 - a KMS-verified winner;
 - an opt-in "reveal the sack" step. Its verify page public-decrypts every draw, move and bell plan, plus the elves'
   thresholds and the final hauls, and replays the game in the browser, re-deriving every elf move: all 16 events, every
-  elf plan and all 4 hauls must match the chain.
+  elf plan and all 4 hauls must match the chain. The same check runs from a terminal with your own RPC and no key
+  (`scripts/verify.ts`).
 
 UX:
 - no wallet popups: a burner wallet with a gas drip, and a decrypt permit signed silently;
@@ -55,7 +64,7 @@ UX:
   is a single transaction plus a ~5 s private decrypt;
 - a "your eyes only" vs "what the chain sees" panel throughout.
 
-Tested with 14 mock-mode tests (replay tamper checks, win/loss payouts, daily cap, ACL, randomized replays) and full games on Sepolia from both the CLI and the browser.
+Tested with 42 tests in CI (game rules, payouts, ACL, randomized contract-vs-replay games, 12 duel tests and a 15-test attack suite: storage reads, handle injection, type confusion, proof replay, gas side channels, cap dodging, replay forgery). Five weaknesses the suite found are fixed (docs/SECURITY.md). Full solo games and duels were played on Sepolia from the CLI and from two browsers; every transaction is in docs/PROOF.md, generated from the contract's events.
 
 This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
