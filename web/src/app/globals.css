@@ -75,6 +75,7 @@ b, strong { font-weight: 600; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 24px 60px -32px rgba(3, 9, 30, 0.75);
 }
 .card h3 { font-size: 24px; margin-bottom: 8px; }
+.card > p:last-child, .card > ul:last-child, .card > h3:last-child { margin-bottom: 0; }
 /* a card inside a card is a quieter tile: no second blur */
 .card .card { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--tile); box-shadow: none; border-radius: 18px; padding: 16px; }
 .card .card h3 { font-size: 21px; }
@@ -173,7 +174,7 @@ table.t tbody tr:last-child td { border-bottom: 0; }
 
 /* ------------------------------------------------------------------ the night (fixed, behind every page) */
 .night {
-  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  position: fixed; inset: 0; height: 100lvh; z-index: 0; overflow: hidden; pointer-events: none;
   background: linear-gradient(180deg, #11254f 0%, #16305f 28%, #1f4079 62%, #2a4f90 100%);
 }
 .night-hills { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: max(100%, 1100px); height: clamp(170px, 30vh, 300px); display: block; }
@@ -257,7 +258,10 @@ table.t tbody tr:last-child td { border-bottom: 0; }
   display: flex; align-items: center; justify-content: center; position: relative;
   transition: border-color 0.3s, background-color 0.3s, box-shadow 0.3s;
 }
-.slot > svg { width: 50px; height: 50px; }
+.slot > svg { width: 50px; height: 50px; transition: opacity 0.3s; }
+/* rounds still to come sit back a little, so the round being played reads first */
+.slot:not(.now):not(.mine):not(.secret) > svg { opacity: 0.62; }
+.sack > .slot:nth-child(5n + 2):not(.now):not(.mine) { background: linear-gradient(180deg, rgba(255, 210, 122, 0.06), rgba(255, 210, 122, 0.02)), var(--tile); border-color: rgba(255, 210, 122, 0.2); }
 .slot.now { border-color: rgba(255, 210, 122, 0.55); background: rgba(255, 210, 122, 0.07); }
 .sack > .slot.now:nth-child(5n + 2) { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255, 210, 122, 0.12), 0 0 34px -8px rgba(255, 184, 77, 0.7); }
 .sack > .slot.now:nth-child(5n + 2) > svg { animation: bob 2.6s ease-in-out infinite; }
@@ -417,7 +421,8 @@ table.t tbody tr:last-child td { border-bottom: 0; }
   .big-num { font-size: 48px; }
   .legend span { padding: 6px 12px 6px 8px; font-size: 13px; }
   .dare-pick .row > span { min-width: 0; width: 100%; }
-  .tablewrap table.t th, .tablewrap table.t td { white-space: nowrap; padding: 9px 10px; }
+  .tablewrap table.t th, .tablewrap table.t td { white-space: nowrap; padding: 9px 8px; }
+  table.t th { letter-spacing: 0.06em; font-size: 11px; }
   .dares li { padding: 12px; }
   .dares li .btn { width: 100%; }
   .linkbox { flex-basis: 100%; }
