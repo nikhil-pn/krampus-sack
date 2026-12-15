@@ -93,7 +93,7 @@ export default function Duel({ id }: { id: string }) {
             <h3>Duel status: {DUEL_STATE[d.state]}</h3>
             {d.state === 0 && d.offered && <p className="muted small">Waiting for someone to accept. Share <span className="mono">{typeof window !== "undefined" ? window.location.origin : ""}/?duel={d.challengeId.toString()}</span>.</p>}
             {d.state === 1 && <p className="muted small">Both players share the same 12 encrypted elf gifts and the same three elves; the rival's own four gifts carry the challenger's sealed hiding places. When both sacks are open, the contract compares the two hauls with FHE.gt / FHE.lt and makes only the outcome publicly decryptable; equal hauls go to Krampus's coin, an FHE random bit. A duel not finished within an hour of the accept can be voided by anyone.</p>}
-            {d.state === 4 && <p className="muted small">Voided: it wasn't finished within an hour of the accept. No prize was paid, and both sacks can be revealed.</p>}
+            {d.state === 4 && <p className="muted small">Voided: it wasn't finished within an hour of the accept. If exactly one sack had been opened, that side took the prize by forfeit (see the DuelForfeited event); otherwise nobody did. Both sacks can be revealed.</p>}
             {d.state === 2 && (
               <>
                 <p className="muted small">Both sacks are open and the encrypted comparison is ready. Anyone can fetch its KMS proof and settle the duel; the contract checks the proof with FHE.checkSignatures.</p>

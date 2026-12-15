@@ -53,7 +53,7 @@ export default function OpenDares({ me, onAccept, disabled }: { me?: string; onA
       <p className="muted small">
         Each was played by a real player, who then hid Krampus and the jackpot in your copy and sealed it. Accept one and you
         play their sack against the same three elves, guessing where they hid him. You can't see their haul, they can't see
-        yours, and the chain reveals only who won (+15 cUSDT).
+        yours, and the chain reveals only who won (+30 cUSDT).
       </p>
       <ul className="dares">
         {dares.slice(0, 4).map((d) => (

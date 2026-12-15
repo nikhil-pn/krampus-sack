@@ -35,6 +35,9 @@ export const sackAbi = parseAbi([
   "function duelInfo(uint256 challengeId) view returns (uint256 rival, uint8 state, uint8 outcome, bytes32 result)",
   "function challengeOf(uint256 id) view returns (uint256)",
   "function duelWins(address) view returns (uint256)",
+  "function crowns(address) view returns (uint256)",
+  "function gameFlags(uint256 id) view returns (bool paid, bool tainted)",
+  "event DuelForfeited(uint256 indexed challengeId, address winner)",
   "event GameStarted(uint256 indexed id, address indexed guest)",
   "event DuelAccepted(uint256 indexed challengeId, uint256 indexed rivalId, address challenger, address rival)",
   "event DuelSettled(uint256 indexed challengeId, uint256 indexed rivalId, uint8 outcome, address winner)",
@@ -50,6 +53,6 @@ export const DUEL_WINDOW = 3600;
 /** Duel outcomes: 0 challenger won, 1 tie (Krampus's coin to the challenger), 2 rival won, 3 tie (coin to the rival). */
 export const challengerWon = (outcome: number) => outcome === 0 || outcome === 1;
 export const wasTie = (outcome: number) => outcome === 1 || outcome === 3;
-export const DUEL_PRIZE = 15;
+export const DUEL_PRIZE = 30;
 export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
 export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;

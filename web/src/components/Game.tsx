@@ -39,8 +39,12 @@ function eventText(ev: number, plan?: number) {
 const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
 type Invite = { id: bigint; guest: string; ok: boolean; reason: string };
 /** Duel outcome from this player's side. outcome: 0 challenger won, 1 tie → coin to the challenger, 2 rival won, 3 tie → coin to the rival. */
-function duelVerdict(d: G.DuelView) {
-  if (d.state === 4) return { title: "The duel was voided", sub: "It wasn't finished within an hour of the accept, so nobody took the prize. Both sacks can now be revealed." };
+function duelVerdict(d: G.DuelView, mineOpen?: boolean, otherOpen?: boolean) {
+  if (d.state === 4) {
+    if (mineOpen && otherOpen === false) return { title: "You won the duel by forfeit", sub: `Your rival didn't open their sack within an hour, so the void paid the prize to you: +${DUEL_PRIZE} cUSDT. Both sacks can now be revealed.` };
+    if (otherOpen && mineOpen === false) return { title: "The duel went to your rival by forfeit", sub: "Your sack wasn't opened within an hour of the accept, so the void paid the prize to the side that finished." };
+    return { title: "The duel was voided", sub: "Neither sack was opened within an hour of the accept, so nobody took the prize. Both sacks can now be revealed." };
+  }
   const won = challengerWon(d.outcome) === (d.mine === "challenger");
   if (wasTie(d.outcome)) return won
     ? { title: "Tie, and Krampus's coin fell your way", sub: `Your hauls were equal (the outcome says "tie", so each of you now knows the other's haul matched theirs, and nothing more). Krampus's encrypted coin (FHE.randEbool, drawn when the duel was judged) gave the prize to you: +${DUEL_PRIZE} cUSDT.` }
@@ -322,7 +326,8 @@ export default function Game() {
   }, [burner, id, duel?.state, duel?.rivalId, phase]);
 
   const challengeLink = id !== null ? `${typeof window !== "undefined" ? window.location.origin : ""}/?duel=${id}` : "";
-  const canChallenge = !!duel && duel.mine === "challenger" && duel.rivalId === 0n && !!info && !info.sackRevealed;
+  // A dare is sealed before round 1 (the contract refuses later), so nobody offers only the sacks that went well.
+  const canChallenge = !!duel && duel.mine === "challenger" && duel.rivalId === 0n && !!info && !info.sackRevealed && (duel.offered || (info.status === 1 && info.round === 0));
   const duelOpen = !!duel && duel.rivalId > 0n && (duel.state === 1 || duel.state === 2);
   const rivalStart = duel ? (duel.mine === "challenger" ? rivalInfo?.startedAt : info?.startedAt) : undefined;
   const canVoid = !!duel && duel.state === 1 && !!rivalStart && now / 1000 > rivalStart + DUEL_WINDOW;
@@ -376,7 +381,7 @@ export default function Game() {
     if (!burner || id === null || !duel) return;
     try {
       const hash = await G.voidDuel(burner, duel.challengeId);
-      addTx(id, { label: "Void the duel", hash, note: "Not finished within an hour of the accept: no prize, both sacks can be revealed." });
+      addTx(id, { label: "Void the duel", hash, note: "Not finished within an hour of the accept. If exactly one sack was opened, that side gets the prize by forfeit; both sacks can be revealed." });
     } catch (e) { console.warn("void", e); }
     await refreshDuel(burner, id);
   }
@@ -579,7 +584,7 @@ export default function Game() {
           <div className="reveal" style={{ marginTop: 16 }}>
             {duel && duel.rivalId > 0n && (
               <div className="card duel-result" style={{ margin: "0 auto 18px", maxWidth: 560 }}>
-                {duel.state >= 3 ? (() => { const v = duelVerdict(duel); return <><h3>{v.title}</h3><p className="muted small">{v.sub}</p></>; })()
+                {duel.state >= 3 ? (() => { const v = duelVerdict(duel, info ? info.status >= 2 : undefined, rivalInfo ? rivalInfo.status >= 2 : undefined); return <><h3>{v.title}</h3><p className="muted small">{v.sub}</p></>; })()
                   : duel.state === 2 ? <><h3>Comparing the two hauls…</h3><p className="muted small">Both sacks are open. The contract compared the hauls under FHE; fetching the KMS proof of the outcome and settling the duel on-chain.</p></>
                   : <><h3>Waiting for your rival</h3><p className="muted small">Sack #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()} is {rivalInfo ? (rivalInfo.status === 1 ? `on round ${Math.min(rivalInfo.round + 1, 4)} of 4` : "opening") : "still playing"}. The duel settles itself when both sacks are open; this page checks every few seconds.</p>
                       {canVoid && <button className="btn small-btn ghost" onClick={onVoidDuel}>Rival gone for an hour: void the duel</button>}</>}
@@ -649,7 +654,7 @@ export default function Game() {
             <h4>Duel</h4>
             {canChallenge ? (
               <>
-                <p className="tiny muted" style={{ margin: "0 0 8px" }}>Dare a friend to play this sack: you hide Krampus and the jackpot in their copy. Only the winner is revealed.</p>
+                <p className="tiny muted" style={{ margin: "0 0 8px" }}>{duel?.offered ? "Your dare is sealed. Send the link: they play this sack with Krampus and the jackpot where you hid them." : "Dare a friend to play this sack: you hide Krampus and the jackpot in their copy. Seal it before round 1. A duelled sack is paid only through the duel prize (+" + DUEL_PRIZE + " cUSDT to the winner)."}</p>
                 {darePicker(true)}
                 <div className="row"><input className="linkbox mono" readOnly value={challengeLink} onFocus={(e) => e.currentTarget.select()} /><button className="btn small-btn" onClick={copyChallenge} disabled={!!offering}>{offering ? "Sealing…" : copied ? "Copied" : duel?.offered ? "Copy" : "Seal"}</button></div>
               </>

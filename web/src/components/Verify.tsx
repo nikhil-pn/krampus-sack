@@ -71,6 +71,31 @@ export default function Verify({ id }: { id: string }) {
             {layout && <p className="small">Hiding places, chosen by {layout.by}: Krampus in the guest's gift {layout.trap + 1}, the jackpot in gift {layout.treat + 1}. {layout.ok ? "The original draws match (Krampus 0, jackpot 15)." : "MISMATCH: the original draws don't match the hiding places."}</p>}
             {thresholds && <p className="small">Elf stop thresholds, hidden during the game: {[1, 2, 3].map((s) => `${NAMES[s]} ${thresholds[s]}`).join(" · ")}. Every elf reach/stay was re-derived from them, and every elf bell plan was checked against the aim-at-the-leader rule ({rep.planMismatches.length === 0 ? "all ok" : `${rep.planMismatches.length} broken`}).</p>}
           </div>
+          {(() => {
+            // The story of the night, told from the replay: every bell that rang, where Krampus went, and what he did there.
+            const at = (slot: number) => rep.steps.find((x) => x.slot === slot);
+            const lines: string[] = [];
+            if (layout) lines.push(`Krampus hid in the guest's gift ${layout.trap + 1} and the jackpot in gift ${layout.treat + 1} (${layout.by}).`);
+            for (const st of rep.steps) {
+              if (st.event === 3) lines.push(`Round ${st.round + 1}: ${NAMES[st.seat]} found the jackpot (+15).`);
+              if (st.event === 5) lines.push(`Round ${st.round + 1}: ${NAMES[st.seat]} pulled Krampus with no bell left and lost the whole haul.`);
+              if (st.event === 4) {
+                if (st.replantedInto === undefined) { lines.push(`Round ${st.round + 1}: ${NAMES[st.seat]} pulled Krampus, rang the bell and threw him out.`); continue; }
+                const tgt = at(st.replantedInto);
+                const who = NAMES[st.replantedInto % 4];
+                const fate = !tgt ? "" : tgt.event === 6 ? `, but ${who} was already by the fire: wasted` : tgt.event === 5 ? `, and ${who} pulled him with no bell: haul gone` : tgt.event === 4 ? `, and ${who} pulled him but rang a bell` : "";
+                lines.push(`Round ${st.round + 1}: ${NAMES[st.seat]} pulled Krampus, rang the bell and slipped him into ${who}'s round-${Math.floor(st.replantedInto / 4) + 1} gift${fate}.`);
+              }
+            }
+            lines.push(`${NAMES[rep.winner]} took the night with ${rep.hauls[rep.winner]}.`);
+            return (
+              <div className="card" style={{ background: "rgba(0,0,0,.18)" }}>
+                <h3 style={{ marginTop: 0 }}>The story of the night</h3>
+                <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{lines.map((l, i) => <li key={i} style={{ margin: "3px 0" }}>{l}</li>)}</ul>
+                <p className="tiny muted" style={{ margin: "8px 0 0" }}>Told from the decrypted history after the guest chose to reveal it. During the game none of this was visible to anyone, the guest included.</p>
+              </div>
+            );
+          })()}
           <div className="tablewrap"><table className="t">
             <thead><tr><th>round</th><th>seat</th><th>draw r</th><th>gift</th><th>what happened</th><th>bell plan</th><th>haul after</th><th>check</th></tr></thead>
             <tbody>
