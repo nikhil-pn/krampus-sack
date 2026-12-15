@@ -19,6 +19,8 @@ export default function Verify({ id }: { id: string }) {
   const [plans, setPlans] = useState<number[]>([]);
   const [thresholds, setThresholds] = useState<number[] | null>(null);
   const [err, setErr] = useState("");
+  /** The message is a final state (no such game, not revealed), not a step in progress: no spinner. */
+  const [final, setFinal] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -27,8 +29,8 @@ export default function Verify({ id }: { id: string }) {
         const gid = BigInt(id);
         const gi = await readGame(b, gid);
         setInfo(gi);
-        if (gi.status === 0) { setMsg("No such game."); return; }
-        if (!gi.sackRevealed) { setMsg("The guest has not revealed this sack. Only the winning seat is public."); return; }
+        if (gi.status === 0) { setMsg("No such game."); setFinal(true); return; }
+        if (!gi.sackRevealed) { setMsg("The guest has not revealed this sack. Only the winning seat is public."); setFinal(true); return; }
         setMsg("Public-decrypting the full history through the relayer…");
         const sdk = makeSdk(b);
         const [o, e, p] = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "historyHandles", args: [gid] })) as unknown as [Hex[], Hex[], Hex[]];
@@ -63,7 +65,7 @@ export default function Verify({ id }: { id: string }) {
       </div>
       {info && info.status === 3 && <p>Crowned on-chain: <b>{NAMES[info.winnerSeat]}</b> (seat {info.winnerSeat}), verified with a KMS decryption proof via FHE.checkSignatures.</p>}
       {err && <div className="err">{err}</div>}
-      {msg && <div className="wait"><div className="spinner" />{msg}</div>}
+      {msg && (final ? <p className="muted">{msg}</p> : <div className="wait"><div className="spinner" />{msg}</div>)}
       {rep && info && (
         <>
           <div className={rep.ok && rep.winner === info.winnerSeat && layout?.ok !== false ? "reveal" : "err"}>
