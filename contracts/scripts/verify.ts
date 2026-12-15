@@ -7,12 +7,13 @@ import { replay, EVENT_NAMES } from "../shared/replay";
 
 const SEAT = ["Guest", "Holly", "Tinsel", "Grub"];
 const STATUS = ["none", "playing", "opened", "crowned"];
-const DUEL = ["open", "live", "judged", "settled"];
-const OUTCOME = ["challenger won", "tie", "rival won"];
+const DUEL = ["open", "live", "judged", "settled", "void"];
+const OUTCOME = ["challenger won", "tie, Krampus's coin to the challenger", "rival won", "tie, Krampus's coin to the rival"];
 
 async function main() {
   await fhevm.initializeCLIApi();
-  const dep = JSON.parse(fs.readFileSync(`deployments-public/${network.name}.json`, "utf8"));
+  // DEPLOYMENT=v4 checks a game on an older contract (deployments-public/sepolia-v4.json)
+  const dep = JSON.parse(fs.readFileSync(`deployments-public/${network.name}${process.env.DEPLOYMENT ? "-" + process.env.DEPLOYMENT : ""}.json`, "utf8"));
   const id = BigInt(process.env.GAME || "0");
   const sack: any = await ethers.getContractAt("KrampusSack", dep.KrampusSack);
   const [guest, status, round, winnerSeat, revealed] = await sack.gameInfo(id);
