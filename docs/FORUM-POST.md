@@ -10,7 +10,7 @@ Hi all! This is my Season 5 entry.
 **Contract:** 0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F (Sepolia, v7)
 
 **The game.** You and three elves draw from a sack of 16 wrapped gifts over 4 rounds. One of your four gifts is a sure
-Krampus and another a sure jackpot, and nobody can see which. Each round you choose to reach or to stay by the fire,
+Krampus and another a jackpot (an elf's bell can still drop Krampus on top of it), and nobody can see which. Each round you choose to reach or to stay by the fire,
 which banks your haul. You also hold one bell: if you pull Krampus while you have it, he is re-planted into the path of
 the elf you named. The elves gang up on the leader, computed as an encrypted argmax, and keep reaching while they are
 behind, so a hidden lead makes you a target.
