@@ -13,7 +13,7 @@ Warning: the form takes one submission per email and cannot be edited afterwards
 | Contract (Sepolia) | 0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F (v7, source verified on Sourcify and Blockscout) |
 | Video (3 min, real person) | <!-- TODO(main): X post link (preferred) or YouTube --> |
 | X thread / article | <!-- TODO(main): X thread link (draft in docs/X-THREAD.md) --> |
-| Team | TODO: owner fills in: name, email, wallet, GitHub `nikhil-pn`, role "builder" |
+| Team | 1. Nikhil P N, GitHub `nikhil-pn`, role "builder (contracts, frontend, testing)"; 2. Hina Hanan, GitHub `Hina-Hanan`, role "product and design (ideas, product direction, game and visual design, video)". Each member's email and wallet go in the form directly, not here. |
 | Leaderboard opt-in | owner's choice |
 
 ## Description (paste)

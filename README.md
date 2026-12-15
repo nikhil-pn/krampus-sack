@@ -435,9 +435,14 @@ Built for the Zama Developer Program Mainnet Season 5, "Confidential Gaming", 11
 - v6 (15 Dec): hiding places (a sure Krampus and a jackpot among the guest's gifts, written obliviously); sealed dares; the private recap; the story of the night; fixes for the four weaknesses an independent review confirmed on v5.
 - v7 (15 Dec): symmetric sealed dares; elves that chase when behind; exact ambush bits; the dare prize cap; the lobby keeper; fixes for the v6 review's M-1, M-2, L-1 and I-1.
 
+## Team
+
+- **Nikhil P N** ([@nikhil-pn](https://github.com/nikhil-pn)): contracts, frontend, testing, deployment.
+- **Hina Hanan** ([@Hina-Hanan](https://github.com/Hina-Hanan)): ideas and product direction, game and visual design, the demo video.
+
 ## AI usage
 
-Krampus Sack was built by Nikhil P N working with an AI coding agent (Claude Code). What the agent wrote, what the human
+Krampus Sack was built by Nikhil P N and Hina Hanan working with an AI coding agent (Claude Code). What the agent wrote, what the human
 decided, how each part was checked and where the agent was wrong are in [AI_USAGE.md](AI_USAGE.md).
 
 ## License
