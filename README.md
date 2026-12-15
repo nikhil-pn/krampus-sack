@@ -28,7 +28,7 @@ Only the winner is ever revealed. Prizes are confidential cUSDT (ERC-7984). Buil
 > - **Symmetric sealed dares.** You seal where Krampus and the jackpot hide in your friend's sack; they seal where they hide in yours when they accept. You both play the same 12 elf gifts against the same three elves, each against the layout the other chose. The chain compares the two hidden hauls under FHE and publishes one thing, who won, with a KMS proof checked on-chain.
 > - **Hidden hiding places in every sack.** The house picks the places of your sure Krampus and sure jackpot inside FHE and rewrites all four of your gifts with `FHE.select`, so storage never shows which is which. Your bell and the moment you stay are real decisions.
 > - **One transaction per round** resolves you and all three elves inside FHE. The elves read the encrypted hauls, aim Krampus at whoever leads, and keep reaching while they are behind. If you are quietly ahead, you are the target and can't see it.
-> - **Attacked three times, fixed each time.** 60 tests in CI, 44 of them attacks or guards that must be refused. Blind AI reviews of v5 and v6 confirmed nine findings in all; v6 and v7 fix eight of them, each re-run as a test in [`Fixes.ts`](contracts/test/Fixes.ts). The one still open (one person playing both seats of a dare) is documented with its limit ([SECURITY.md](docs/SECURITY.md)).
+> - **Attacked three times, fixed each time.** 60 tests in CI, 44 of them attacks or guards that must be refused. Blind AI reviews of v5 and v6 confirmed nine findings in all; v6 and v7 fix eight of them, each with a test ([`Fixes.ts`](contracts/test/Fixes.ts), [`Dare.ts`](contracts/test/Dare.ts)). The one still open (one person playing both seats of a dare) is documented with its limit ([SECURITY.md](docs/SECURITY.md)).
 > - **Every game is recorded and replayable.** [PROOF.md](docs/PROOF.md) is generated from the contract's events, with every transaction linked. Any revealed game replays with **no wallet and no key**, hiding places included: `GAME=<id> npx hardhat run scripts/verify.ts --network sepolia`. The verify page also tells the story of the night.
 > - **A dare is always waiting.** A lobby keeper (a script, not a person) keeps three dares open, so a judge alone can accept one and play a real head-to-head.
 <!-- TODO(main): add "> **Demo video:** <link> · **X post:** <link>" as the last line of this box -->
@@ -260,8 +260,8 @@ Full report in [docs/SECURITY.md](docs/SECURITY.md). Every attack below is a tes
 | **All attack and guard tests** | (the other 16 of the 60 tests check the game rules) | **44** |
 
 **Fixed after independent reviews.** Blind AI review agents attacked v5 and v6 with exploit tests and a clear-text
-simulation. Each confirmed finding was fixed in the next version and re-run as a test in
-[`Fixes.ts`](contracts/test/Fixes.ts):
+simulation. Every finding but one was fixed in the next version, with a test (the exploits re-run in
+[`Fixes.ts`](contracts/test/Fixes.ts); the symmetric dare and the ambush bits in [`Dare.ts`](contracts/test/Dare.ts)):
 
 | Found on | Finding | Fixed in |
 |---|---|---|
@@ -353,7 +353,7 @@ contracts/
   test/KrampusSack.ts            game rules, payouts, ACL, randomized replays (16)
   test/Dare.ts                   hiding places, sealed dares both ways, the private recap (9)
   test/Duel.ts                   dares: same elves, encrypted head-to-head, tie coin, void, guards (12)
-  test/Fixes.ts                  every exploit the independent reviews confirmed on v5 and v6, re-run (8)
+  test/Fixes.ts                  the exploits the independent reviews confirmed (J1–J4 on v5, M-1, L-1 on v6), re-run (8)
   test/Attack.ts                 attack suite (15)
   scripts/deploy.ts              deploy + fund the cUSDT treasury
   scripts/smoke.ts               full solo games on Sepolia with timed proof logs (OFFER=1 leaves open dares)
