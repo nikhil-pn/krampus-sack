@@ -18,6 +18,12 @@ const challengerWins = (o: number) => o === CHALLENGER_WON || o === TIE_CHALLENG
 
 type Ctx = { sack: any; token: any; sackAddr: string; tokenAddr: string };
 
+/** v7: the rival seals hiding places for the challenger's sack when accepting. */
+async function acc(ctx: { sack: any; sackAddr: string }, who: HardhatEthersSigner, id: bigint | number, trap = 1, treat = 3) {
+  const e = await fhevm.createEncryptedInput(ctx.sackAddr, who.address).add8(trap).add8(treat).encrypt();
+  return ctx.sack.connect(who).acceptDuel(id, e.handles[0], e.handles[1], e.inputProof);
+}
+
 async function deploy(): Promise<Ctx> {
   const token: any = await (await ethers.getContractFactory("TestConfidentialUSD")).deploy();
   const tokenAddr = await token.getAddress();
@@ -60,7 +66,7 @@ async function accept(ctx: Ctx, who: HardhatEthersSigner, challengeId: bigint, t
     const [guest] = await ctx.sack.gameInfo(challengeId);
     await offer(ctx, await ethers.getSigner(guest), challengeId, trap, treat);
   }
-  await (await ctx.sack.connect(who).acceptDuel(challengeId)).wait();
+  await (await acc(ctx, who, challengeId)).wait();
   return ctx.sack.lastGameOf(who.address);
 }
 
@@ -180,7 +186,7 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     }
   });
 
-  it("works when the rival finishes first, and when the challenger opened before anyone accepted", async () => {
+  it("works when the rival finishes first; a sealed dare waits for its rival before the challenger can play", async () => {
     // rival finishes first
     const a = await newGame(ctx, alice);
     const b = await accept(ctx, bob, a);
@@ -189,11 +195,12 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     await finish(ctx, alice, a, CAREFUL);
     const r1 = await settle(ctx, a);
     expectOutcome(r1.outcome, await haulOf(ctx, alice, a), await haulOf(ctx, bob, b));
-    // challenger seals the dare, then finishes (even crowned) before the rival accepts
+    // v7: the challenger seals the dare and waits; the rival seals the challenger's hiding places at accept
     const c = await newGame(ctx, alice);
     await offer(ctx, alice, c);
-    await finish(ctx, alice, c, CAREFUL);
+    await expect(play(ctx, alice, c, true, 1)).to.be.revertedWithCustomError(ctx.sack, "WaitingForRival");
     const d = await accept(ctx, carol, c);
+    await finish(ctx, alice, c, CAREFUL);
     await finish(ctx, carol, d, GREEDY);
     expect((await ctx.sack.duelInfo(c))[1]).to.equal(DuelState.Judged);
     const r2 = await settle(ctx, c);
@@ -222,7 +229,7 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
 
   it("offer guards: only the guest offers; no offer of a rival's game or a revealed sack; no accept without an offer", async () => {
     const a = await newGame(ctx, alice);
-    await expect(ctx.sack.connect(bob).acceptDuel(a)).to.be.revertedWithCustomError(ctx.sack, "NotOffered");
+    await expect(acc(ctx, bob, a)).to.be.revertedWithCustomError(ctx.sack, "NotOffered");
     await expect(offer(ctx, bob, a)).to.be.revertedWithCustomError(ctx.sack, "NotYourGame");
     const enc = await fhevm.createEncryptedInput(ctx.sackAddr, alice.address).add8(1).add8(2).encrypt();
     await expect(ctx.sack.connect(alice).offerDuel(a, enc.handles[0], enc.handles[1], "0x")).to.be.revertedWithCustomError(ctx.sack, "EmptyProof");
@@ -242,7 +249,7 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     await finish(ctx, alice, a, CAREFUL); // bob never plays
     await expect(ctx.sack.connect(carol).voidDuel(a)).to.be.revertedWithCustomError(ctx.sack, "TooEarly");
     await expect(ctx.sack.connect(alice).revealSack(a)).to.be.revertedWithCustomError(ctx.sack, "DuelPending");
-    await ethers.provider.send("evm_increaseTime", [3600]);
+    await ethers.provider.send("evm_increaseTime", [6 * 3600]);
     await ethers.provider.send("evm_mine", []);
     await (await ctx.sack.connect(carol).voidDuel(a)).wait(); // anyone
     expect((await ctx.sack.duelInfo(a))[1]).to.equal(DuelState.Void);
@@ -256,22 +263,22 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     const d = await accept(ctx, bob, c);
     await finish(ctx, alice, c, STAY);
     await finish(ctx, bob, d, GREEDY);
-    await ethers.provider.send("evm_increaseTime", [3600]);
+    await ethers.provider.send("evm_increaseTime", [6 * 3600]);
     await ethers.provider.send("evm_mine", []);
     await expect(ctx.sack.voidDuel(c)).to.be.revertedWithCustomError(ctx.sack, "WrongStatus");
   });
 
   it("accept guards: no such game, your own sack, one rival per sack, no duel of a rival's game, no duel of a revealed sack", async () => {
-    await expect(ctx.sack.connect(bob).acceptDuel(99)).to.be.revertedWithCustomError(ctx.sack, "NoSuchGame");
+    await expect(acc(ctx, bob, 99)).to.be.revertedWithCustomError(ctx.sack, "NoSuchGame");
     const a = await newGame(ctx, alice);
-    await expect(ctx.sack.connect(alice).acceptDuel(a)).to.be.revertedWithCustomError(ctx.sack, "OwnSack");
+    await expect(acc(ctx, alice, a)).to.be.revertedWithCustomError(ctx.sack, "OwnSack");
     const b = await accept(ctx, bob, a);
-    await expect(ctx.sack.connect(carol).acceptDuel(a)).to.be.revertedWithCustomError(ctx.sack, "DuelTaken");
-    await expect(ctx.sack.connect(carol).acceptDuel(b)).to.be.revertedWithCustomError(ctx.sack, "DuelTaken");
+    await expect(acc(ctx, carol, a)).to.be.revertedWithCustomError(ctx.sack, "DuelTaken");
+    await expect(acc(ctx, carol, b)).to.be.revertedWithCustomError(ctx.sack, "DuelTaken");
     const c = await newGame(ctx, alice);
     await finish(ctx, alice, c, STAY);
     await (await ctx.sack.connect(alice).revealSack(c)).wait(); // nobody accepted: revealing is allowed
-    await expect(ctx.sack.connect(bob).acceptDuel(c)).to.be.revertedWithCustomError(ctx.sack, "SackPublic");
+    await expect(acc(ctx, bob, c)).to.be.revertedWithCustomError(ctx.sack, "SackPublic");
   });
 
   it("nothing can be revealed until the duel is settled; then both sides can reveal and replay", async () => {

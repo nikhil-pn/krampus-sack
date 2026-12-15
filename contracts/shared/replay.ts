@@ -26,7 +26,11 @@ export type ReplayResult = {
   elvesChecked: boolean; // elf moves were re-derived from their revealed thresholds
   haulMismatches: number[]; // seats whose replayed haul differs from the revealed final haul
   planMismatches: number[]; // elf slots whose bell plan breaks the aim-at-the-leader rule
+  ambush: number; // bit r: an elf's bell put Krampus into the guest's round-r gift (mirrors the v7 recap)
 };
+
+/// Rules version: v7 elves also keep reaching while behind the leader ("chase"); v6 and earlier did not.
+export type ReplayOptions = { chase?: boolean };
 
 /// argmax of hauls[from..3], ties to the earlier seat (mirrors KrampusSack._leader)
 export function leaderOf(hauls: number[], from: number): number {
@@ -46,7 +50,8 @@ export function targetOf(hauls: number[]): number {
 /// `thresholds` (seats 1..3) and `finalHauls` are optional: when given, every elf's reach/stay is
 /// re-derived from its hidden threshold instead of being read from the events, and the replayed
 /// hauls must equal the hauls the contract held.
-export function replay(origin: number[], events: number[], plans: number[], thresholds?: number[], finalHauls?: number[]): ReplayResult {
+export function replay(origin: number[], events: number[], plans: number[], thresholds?: number[], finalHauls?: number[], opts: ReplayOptions = {}): ReplayResult {
+  const chase = opts.chase ?? true;
   const slots = origin.slice();
   const haul = [0, 0, 0, 0];
   const active = [true, true, true, true];
@@ -55,16 +60,22 @@ export function replay(origin: number[], events: number[], plans: number[], thre
   const mismatches: number[] = [];
   const planMismatches: number[] = []; // elf bell plans that don't follow the aim-at-the-leader rule
   let elfTarget = 0;
+  let best = 0; // the top haul after the guest's draw (v7 elves chase it)
+  let ambush = 0;
   for (let round = 0; round < ROUNDS; round++) {
     for (let seat = 0; seat < SEATS; seat++) {
       const p = round * SEATS + seat;
       const r = slots[p];
+      if (seat === 1) {
+        elfTarget = targetOf(haul); // elves aim at the leader after the guest's draw
+        best = Math.max(...haul);
+      }
       // The guest's reach is their own choice, read from the event (a stay shows EV.STAYED and is
-      // permanent). An elf reaches while its haul is below its threshold, when that is known.
-      const reach = seat > 0 && thresholds ? haul[seat] < thresholds[seat] : events[p] !== EV.STAYED;
+      // permanent). An elf reaches while its haul is below its threshold (v7: or below the leader's
+      // haul), when that is known.
+      const reach = seat > 0 && thresholds ? haul[seat] < thresholds[seat] || (chase && haul[seat] < best) : events[p] !== EV.STAYED;
       const act = active[seat] && reach;
       active[seat] = act;
-      if (seat === 1) elfTarget = targetOf(haul); // elves aim at the leader after the guest's draw
       if (seat > 0 && thresholds) {
         const d = (elfTarget + SEATS - seat) % SEATS;
         if (plans[p] !== (d === 0 ? 4 : d)) planMismatches.push(p);
@@ -83,6 +94,7 @@ export function replay(origin: number[], events: number[], plans: number[], thre
           if (d >= 1 && d <= 3 && p + d < SLOTS) {
             slots[p + d] = 0;
             replantedInto = p + d;
+            if (seat > 0 && (p + d) % SEATS === 0) ambush |= 1 << ((p + d) / SEATS);
           }
         } else {
           expected = EV.KRAMPUS_TOOK;
@@ -100,7 +112,7 @@ export function replay(origin: number[], events: number[], plans: number[], thre
   const haulMismatches = finalHauls ? haul.map((h, s) => (h === finalHauls[s] ? -1 : s)).filter((s) => s >= 0) : [];
   return {
     ok: mismatches.length === 0 && haulMismatches.length === 0 && planMismatches.length === 0,
-    steps, hauls: haul, winner, mismatches, elvesChecked: !!thresholds, haulMismatches, planMismatches,
+    steps, hauls: haul, winner, mismatches, elvesChecked: !!thresholds, haulMismatches, planMismatches, ambush,
   };
 }
 

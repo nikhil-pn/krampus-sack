@@ -110,8 +110,23 @@ describe("replay (pure)", () => {
     const honest = allSmall.slice();
     honest[2 * 4 + 1] = EV.STAYED;
     honest[3 * 4 + 1] = EV.STAYED;
-    expect(replay(calm, honest, rulePlans, [0, 4, 99, 99]).ok).to.equal(true);
-    expect(replay(calm, allSmall, rulePlans, [0, 4, 99, 99]).mismatches).to.deep.equal([9, 13]);
+    expect(replay(calm, honest, rulePlans, [0, 4, 99, 99], undefined, { chase: false }).ok).to.equal(true);
+    expect(replay(calm, allSmall, rulePlans, [0, 4, 99, 99], undefined, { chase: false }).mismatches).to.deep.equal([9, 13]);
+  });
+
+  it("v7 elves chase the leader: behind the top haul an elf keeps reaching past its threshold; level with it, it stops", () => {
+    // every seat gets small gifts: the guest (who draws first) always leads, so elf 1 (threshold 4) keeps reaching
+    expect(replay(calm, allSmall, rulePlans, [0, 4, 99, 99]).mismatches).to.deep.equal([]);
+    const honestV6 = allSmall.slice();
+    honestV6[2 * 4 + 1] = EV.STAYED;
+    honestV6[3 * 4 + 1] = EV.STAYED;
+    expect(replay(calm, honestV6, rulePlans, [0, 4, 99, 99]).mismatches).to.deep.equal([9, 13]); // stopping early is caught
+    // the guest stays by the fire (haul 1, 2, 3, 4): in round 3 elf 1 has 4, level with the top haul, so it stops
+    const guestStays = allSmall.map((e, i) => (i % 4 === 0 ? EV.STAYED : e));
+    const elfStops = guestStays.slice();
+    elfStops[9] = EV.STAYED;
+    elfStops[13] = EV.STAYED;
+    expect(replay(calm, elfStops, rulePlans, [0, 4, 99, 99]).mismatches).to.deep.equal([]);
   });
 
   it("the bell re-plants Krampus into the named slot; plan 4 throws him out", () => {

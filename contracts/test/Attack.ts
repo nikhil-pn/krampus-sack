@@ -338,8 +338,12 @@ describe("Attack suite", function () {
     // 2. Krampus "appears" in elf 1's slot without anyone ringing a bell
     const ev2 = allSmall.slice(); ev2[5] = EV.KRAMPUS_SLIPPED;
     expect(replay(calm, ev2, rulePlans, th, [8, 6, 8, 8]).ok).to.equal(false);
-    // 3. a forged elf threshold (elf 1 "should" have stayed at 4) contradicts the recorded reaches
-    expect(replay(calm, allSmall, rulePlans, [0, 4, 99, 99], [8, 8, 8, 8]).ok).to.equal(false);
+    // 3. a forged elf threshold (elf 1 "should" have stayed at 4) contradicts the recorded reaches. Under the v6
+    //    rules that is enough; under v7 an elf behind the leader keeps reaching, so the forgery needs a table
+    //    where elf 1 leads: the guest stays by the fire all night and elf 1 "reached" past its threshold of 4.
+    expect(replay(calm, allSmall, rulePlans, [0, 4, 99, 99], [8, 8, 8, 8], { chase: false }).ok).to.equal(false);
+    const guestStays = allSmall.map((e, i) => (i % 4 === 0 ? EV.STAYED : e));
+    expect(replay(calm, guestStays, rulePlans, [0, 4, 99, 99]).mismatches).to.deep.equal([9, 13]);
     // 4. the relayer drops values: NaN everywhere must never read as fair
     const nan = Array(SLOTS).fill(NaN);
     expect(replay(nan, nan, nan, [0, NaN, NaN, NaN], [NaN, NaN, NaN, NaN]).ok).to.equal(false);

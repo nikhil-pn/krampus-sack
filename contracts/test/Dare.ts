@@ -13,6 +13,12 @@ const EV = { COAL: 0, SMALL: 1, BIG: 2, JACKPOT: 3, SLIPPED: 4, TOOK: 5, STAYED:
 
 type Ctx = { sack: any; token: any; sackAddr: string; tokenAddr: string };
 
+/** v7: the rival seals hiding places for the challenger's sack when accepting. */
+async function acc(ctx: { sack: any; sackAddr: string }, who: HardhatEthersSigner, id: bigint | number, trap = 1, treat = 3) {
+  const e = await fhevm.createEncryptedInput(ctx.sackAddr, who.address).add8(trap).add8(treat).encrypt();
+  return ctx.sack.connect(who).acceptDuel(id, e.handles[0], e.handles[1], e.inputProof);
+}
+
 async function deploy(): Promise<Ctx> {
   const token: any = await (await ethers.getContractFactory("TestConfidentialUSD")).deploy();
   const tokenAddr = await token.getAddress();
@@ -37,8 +43,8 @@ async function offer(ctx: Ctx, who: HardhatEthersSigner, id: bigint, trap: numbe
   return (await ctx.sack.connect(who).offerDuel(id, enc.handles[0], enc.handles[1], enc.inputProof)).wait();
 }
 
-async function accept(ctx: Ctx, who: HardhatEthersSigner, id: bigint): Promise<bigint> {
-  await (await ctx.sack.connect(who).acceptDuel(id)).wait();
+async function accept(ctx: Ctx, who: HardhatEthersSigner, id: bigint, trap = 1, treat = 3): Promise<bigint> {
+  await (await acc(ctx, who, id, trap, treat)).wait();
   return ctx.sack.lastGameOf(who.address);
 }
 
@@ -100,7 +106,10 @@ describe("Hiding places, sealed dares and the private recap", function () {
       expect(r.origin[4 * r.trap]).to.equal(0); // Krampus in any round
       expect(r.origin[4 * r.treat]).to.equal(15); // the jackpot
       expect(checkLayout(r.origin, r.trap, r.treat)).to.equal(true);
-      expect(replay(r.origin, r.events, r.plans, r.thresholds, r.hauls).ok).to.equal(true);
+      const rep = replay(r.origin, r.events, r.plans, r.thresholds, r.hauls);
+      expect(rep.ok).to.equal(true);
+      const [, , , ambH] = await ctx.sack.recapHandles(id);
+      expect(await dec8(ctx, ambH, alice)).to.equal(rep.ambush); // the private recap's ambush bits match the replay exactly
       seenTrap.add(r.trap);
     }
     expect(seenTrap.size).to.be.greaterThan(1); // the house places are random, not fixed
@@ -207,13 +216,55 @@ describe("Hiding places, sealed dares and the private recap", function () {
     for (let i = 0; i < SLOTS; i++) if (i % 4) expect(ob[i]).to.equal(oa[i]);
   });
 
+  it("v7 symmetric dare: each player meets the hiding places the other sealed; the rival reads what they sealed; both replay FAIR", async function () {
+    this.timeout(600_000);
+    const a = await newGame(ctx, alice);
+    const [houseTrap] = await ctx.sack.recapHandles(a);
+    await offer(ctx, alice, a, 2, 3); // alice: Krampus in bob's gift 3, jackpot in gift 4
+    const b = await accept(ctx, bob, a, 0, 1); // bob: Krampus in alice's gift 1, jackpot in gift 2
+    const [cTrap, cTreat] = await ctx.sack.recapHandles(a);
+    expect(cTrap).to.not.equal(houseTrap); // alice's gifts were rewritten at accept
+    expect(await dec8(ctx, cTrap, bob)).to.equal(0); // the rival can read what they sealed
+    expect(await dec8(ctx, cTreat, bob)).to.equal(1);
+    expect(await denied(ctx, cTrap, alice)).to.equal(true); // alice can't, until her own sack is open
+    // alice meets bob's layout: jackpot in gift 2 after the sure Krampus in gift 1 (her bell rings)
+    await play(ctx, alice, a, true, 2);
+    await play(ctx, alice, a, true, 3);
+    const [, , , , mine] = await ctx.sack.guestHandles(a);
+    expect(await dec8(ctx, mine[0], alice)).to.equal(EV.SLIPPED);
+    expect(await dec8(ctx, mine[1], alice)).to.equal(EV.JACKPOT);
+    await play(ctx, alice, a, false, 0);
+    await play(ctx, alice, a, false, 0);
+    await (await ctx.sack.connect(alice).openSack(a)).wait();
+    await crown(ctx, a);
+    expect(await dec8(ctx, cTrap, alice)).to.equal(0); // her recap: where bob hid Krampus
+    await finish(ctx, bob, b, REACH);
+    const [, , , result] = await ctx.sack.duelInfo(a);
+    const pub = await fhevm.publicDecrypt([result]);
+    await (await ctx.sack.settleDuel(a, Number(Object.values(pub.clearValues)[0]), pub.decryptionProof)).wait();
+    await (await ctx.sack.connect(alice).revealSack(a)).wait();
+    await (await ctx.sack.connect(bob).revealSack(b)).wait();
+    const ra = await revealed(ctx, a);
+    const rb = await revealed(ctx, b);
+    expect([ra.trap, ra.treat]).to.deep.equal([0, 1]);
+    expect([rb.trap, rb.treat]).to.deep.equal([2, 3]);
+    expect(checkLayout(ra.origin, ra.trap, ra.treat)).to.equal(true);
+    expect(checkLayout(rb.origin, rb.trap, rb.treat)).to.equal(true);
+    expect(replay(ra.origin, ra.events, ra.plans, ra.thresholds, ra.hauls).ok).to.equal(true);
+    expect(replay(rb.origin, rb.events, rb.plans, rb.thresholds, rb.hauls).ok).to.equal(true);
+    for (let i = 0; i < SLOTS; i++) if (i % 4) expect(ra.origin[i]).to.equal(rb.origin[i]); // same 12 elf gifts
+    expect(ra.thresholds).to.deep.equal(rb.thresholds); // same three elves
+    // the two guests' other gifts are the same draws too (only the hiding places differ)
+    for (let r = 0; r < 4; r++) if (![0, 1, 2, 3].includes(r) || (r !== ra.trap && r !== ra.treat && r !== rb.trap && r !== rb.treat)) expect(ra.origin[4 * r]).to.equal(rb.origin[4 * r]);
+  });
+
   it("house places, dare and recap stay inside the gas cap (newGame, acceptDuel, openSack)", async function () {
     this.timeout(300_000);
     const a = await newGame(ctx, alice);
     const rcNew = await (await ctx.sack.connect(alice).newGame()).wait();
     const a2 = await ctx.sack.lastGameOf(alice.address);
     const rcOffer = await offer(ctx, alice, a2, 1, 2);
-    const rcAccept = await (await ctx.sack.connect(bob).acceptDuel(a2)).wait();
+    const rcAccept = await (await acc(ctx, bob, a2)).wait();
     for (const [reach, plan] of REACH) await play(ctx, alice, a, reach, plan);
     const rcOpen = await (await ctx.sack.connect(alice).openSack(a)).wait();
     for (const rc of [rcNew, rcOffer, rcAccept, rcOpen]) expect(rc.gasUsed).to.be.lessThan(15_000_000n);
