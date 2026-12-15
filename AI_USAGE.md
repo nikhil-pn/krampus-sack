@@ -52,7 +52,7 @@ runs.
 |---|---|---|
 | Game rules | 16 tests: a full game, stays, payouts, the paid cap, ACL, and randomized games where the contract and the clear-text replay must agree on every event and haul | `contracts/test/KrampusSack.ts` |
 | Hiding places, dares, recap | 9 tests on the hiding places and both directions of a sealed dare (including that each player meets the layout the other sealed and both replay as fair); 12 duel tests, including a check of the encrypted comparison against the clear one over random dares | `contracts/test/Dare.ts`, `contracts/test/Duel.ts` |
-| Attacks | 15 attack tests written by the agent; 8 tests that re-run every exploit the independent reviews confirmed and assert that it no longer pays | `contracts/test/Attack.ts`, `contracts/test/Fixes.ts`, [SECURITY.md](docs/SECURITY.md) |
+| Attacks | 15 attack tests written by the agent; 8 tests that re-run the exploits the independent reviews confirmed and assert that they no longer pay (the v6 review's layout and recap findings are tested in `Dare.ts`) | `contracts/test/Attack.ts`, `contracts/test/Fixes.ts`, [SECURITY.md](docs/SECURITY.md) |
 | Game balance | a 100,000-game clear-text simulation for the v7 elf rule (a careful guest's win rate against the elves fell from about 69% to about 57%); the reviewer's own simulation matched `replay()` on 3,000 games | (scripts outside the repo) |
 | On chain | full solo games and dares on every version, logged with each transaction and its gas; PROOF.md regenerated from the contract's events | `contracts/deployments-public/`, [PROOF.md](docs/PROOF.md) |
 | Source | the deployed bytecode checked against the source on Sourcify (match) and Blockscout | links in the [README](README.md#live-on-sepolia) |
