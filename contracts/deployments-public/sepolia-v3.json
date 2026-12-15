@@ -1,0 +1,11 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "KrampusSack": "0x3204575456Ec1bd0d6f8183632E9746B0B80F835",
+  "deployBlock": 12338911,
+  "deployTx": "0x5f6bec22a9e2b22c6eab3bbdbdafefd145630c293a0c2246a7ff91194c571b07",
+  "cUSDT": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+  "USDT": "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0",
+  "treasuryTx": "0x9509c7d799f2d320f712d07cd52d373b9bf328680c35dc4c851050bda950763a",
+  "deployedAt": "2026-12-14T22:59:01.350Z"
+}

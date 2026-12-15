@@ -1,0 +1,23 @@
+  48.4s  funded rival 0x18f912868B3D55FF0F832B6a8fe8f02862095687 with 0.01 SepETH
+  67.3s  challenger 0xba4B23c92db182179512aBE0d520a713008E976D newGame #1 tx 0x24c3869330982cbfaef68c10693ef9f2c3ba9529e26cd3986301820e576d1f7f gas 8621140
+  80.3s  rival 0x18f912868B3D55FF0F832B6a8fe8f02862095687 acceptDuel(#1) -> game #2 tx 0x78b4b64f71d4319ecb4a72cd237faa530196cacc1fb77cbdfae2937ce1668455 gas 6449265
+  80.6s  same sealed sack: all 16 draw handles identical
+ 150.6s  challenger round 1 (reach, bell plan elf 1) tx 0xafe3615f669cadadbe7040df2f9e84864409d15fbdc48152231af9018aeeb7be gas 9438761: private view "coal", haul 0
+ 223.9s  rival round 1 (reach, bell plan elf 2) tx 0xba01ae6a3ed50e46130d817d54559ffce5cf8bcf36926188f6118d762bec0d86 gas 9438745: private view "coal", haul 0
+ 294.5s  challenger round 2 (reach, bell plan elf 2) tx 0x75bde0194cf18d210d34bd1c375a5c526bb88c0898a9ab559bb704d61f335127 gas 9360793: private view "big gift", haul 5
+ 392.5s  rival round 2 (reach, bell plan elf 3) tx 0x98753dd94fe6eee8b540edd7703a34b8df133cfc594e09fe20b96342badf245f gas 9360825: private view "big gift", haul 5
+ 507.0s  challenger round 3 (reach, bell plan elf 3) tx 0x6eadf061ade68a3e3e011089c2d091e8503c8709325c6e4f9f820aa6c40161af gas 9360841: private view "big gift", haul 10
+ 570.5s  rival round 3 (stay) tx 0x41321aabee55ba066a07ee820643ff29b55352802de975679bb91f3cc3181c75 gas 9360813: private view "stayed by the fire", haul 6
+ 617.0s  challenger round 4 (reach, bell plan elf 1) tx 0x0821cfaa9531781ac29c41c2138727fd19df674a9efbf81d91575350225eeddd gas 8279475: private view "Krampus (bell rang)", haul 10
+ 687.5s  rival round 4 (stay) tx 0x673a4104b8fc64e53beb626e54da2e555f79aa8fd8f13113f4deed46ecc0bd6e gas 8279459: private view "stayed by the fire", haul 7
+ 687.9s  rival tries to user-decrypt the challenger's haul: denied by the ACL
+ 703.2s  challenger openSack #1 tx 0xd0d1482d309690e64966249f5b514ed092013e84912d48da9c9a2e156027960f gas 1908097
+ 715.5s  challenger crown #1: seat 0 (beat the elves) tx 0xd0e46dcbbfa8c6cc5052f58d3ad88aa68a1784d6754131dea1c2387f6c394369
+ 727.4s  rival openSack #2 tx 0xb957544b398ba44d951773d9edbf94cb2af1c18f04695a36a6635db71f67f2fc gas 2469923
+ 739.2s  rival crown #2: seat 3 (an elf won) tx 0xe7e132593b513af17b1949b013b57351b41e4d7a52279d4f58ee861d22823689
+ 739.3s  duel state after both opens: judged, result handle 0xcbec9d8652db99e8279ecb5ed87102a45a675f928cff0000000000aa36a70200
+ 751.2s  settleDuel (checkSignatures): challenger won tx 0x34798bc8eb66d2793e5ffae815e11b39e7714134976bf3d29254d0d04c636a69 gas 1613915
+ 765.8s  private hauls (each decrypted by its own player only): challenger 10, rival 7 -> expected challenger won
+ 765.8s  cUSDT received this duel incl. game payouts: challenger 40, rival 7
+ 797.5s  challenger revealSack #1 tx 0x5c825ac1609ac8a26c64d9081377913607b60ad186bc496a3613707164707d9d; replay ok=true hauls=10/7/0/9 bells rang=3 krampus took=1 draws=5,5,14,8,11,14,7,14,12,8,2,11,8,2,4,10
+ 837.3s  rival revealSack #2 tx 0x20289543595195e4bdfaed6f6971988d17f50050b18f6f40135fe9807ef8495c; replay ok=true hauls=7/7/0/9 bells rang=2 krampus took=1 draws=5,5,14,8,11,14,7,14,12,8,2,11,8,2,4,10
