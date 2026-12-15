@@ -35,7 +35,7 @@ export default function Home() {
             "Seal the dare and copy link". Your two choices are encrypted in your browser; your friend plays your sack (same three
             elves, same elf gifts, same other draws) with your hiding places and learns them only when their own sack is open. Where
             would you hide him: early, to burn their bell, or late, where they're greedy? Neither of you can decrypt the other's haul.
-            When both sacks are open, the contract compares the two hauls under FHE and reveals only who won; the winner gets +15
+            When both sacks are open, the contract compares the two hauls under FHE and reveals only who won; the winner gets +30
             cUSDT, and equal hauls go to Krampus's coin, an encrypted random bit. Both sacks stay sealed until the duel is settled,
             or voided an hour after an abandoned accept. No friend at hand? Accept one of the open dares in the lobby.
           </p>

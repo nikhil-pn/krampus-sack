@@ -51,7 +51,7 @@ export default function OpenDares({ me, onAccept, disabled }: { me?: string; onA
     <div className="card duel-invite">
       <h3>Open dares: {dares.length} sealed {dares.length === 1 ? "sack is" : "sacks are"} waiting for a rival</h3>
       <p className="muted small">
-        Each was played by a real player, who then hid Krampus and the jackpot in your copy and sealed it. Accept one and you
+        Each was sealed by a real player before they played it: they hid Krampus and the jackpot in your copy. Accept one and you
         play their sack against the same three elves, guessing where they hid him. You can't see their haul, they can't see
         yours, and the chain reveals only who won (+30 cUSDT).
       </p>

@@ -1,9 +1,9 @@
 import { defineChain, parseAbi } from "viem";
 import { sepolia as viemSepolia } from "viem/chains";
 
-export const SACK_ADDRESS = (process.env.NEXT_PUBLIC_SACK_ADDRESS || "0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052") as `0x${string}`;
+export const SACK_ADDRESS = (process.env.NEXT_PUBLIC_SACK_ADDRESS || "0xA991EB979262100FE12F1D9f29A101c78212eA7b") as `0x${string}`;
 /** Block of the contract's deployment: the hall of crowns reads events from here. */
-export const SACK_DEPLOY_BLOCK = BigInt(process.env.NEXT_PUBLIC_SACK_DEPLOY_BLOCK || "12339656");
+export const SACK_DEPLOY_BLOCK = BigInt(process.env.NEXT_PUBLIC_SACK_DEPLOY_BLOCK || "12339863");
 export const CUSDT_ADDRESS = "0x4E7B06D78965594eB5EF5414c357ca21E1554491" as const;
 export const RPC_URL = process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
 export const EXPLORER = "https://sepolia.etherscan.io";

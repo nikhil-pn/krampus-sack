@@ -236,7 +236,7 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     await expect(offer(ctx, alice, c)).to.be.revertedWithCustomError(ctx.sack, "SackPublic");
   });
 
-  it("an abandoned duel can be voided after the window: no prize, reveals unlocked; a judged duel can't be voided", async () => {
+  it("an abandoned duel can be voided after the window: no prize when neither side opened, reveals unlocked; a judged duel can't be voided", async () => {
     const a = await newGame(ctx, alice);
     const b = await accept(ctx, bob, a);
     await finish(ctx, alice, a, CAREFUL); // bob never plays

@@ -427,7 +427,7 @@ export default function Game() {
               <div className="card duel-invite">
                 <h3>You have been challenged to a duel</h3>
                 <p className="muted small">
-                  <span className="mono">{short(invite.guest)}</span> played sack #{invite.id.toString()}, then hid Krampus and the jackpot
+                  <span className="mono">{short(invite.guest)}</span> sealed a dare on sack #{invite.id.toString()} before playing it: they hid Krampus and the jackpot
                   in your copy of it: one of your four gifts is their Krampus, another their jackpot. Same three elves, same elf gifts.
                   Where did they hide them? Neither of you can see the other's haul. When both sacks are open, the contract compares the
                   two hauls under FHE and reveals only who won (+{DUEL_PRIZE} cUSDT). As the rival, your sack is paid only through the duel.
@@ -519,7 +519,7 @@ export default function Game() {
             <div className="controls">
               <button className={`choice ${choice.reach ? "on" : ""}`} onClick={() => setChoice({ ...choice, reach: true })} disabled={!view.active}>
                 <div className="row"><Gift size={30} /><b>Reach in</b></div>
-                <div className="small muted">Take the next gift. {view.events.some((e) => e === 4 || e === 5) ? "You have met a Krampus, maybe the hidden one." : "Your hidden Krampus is still somewhere in your gifts."} {view.events.includes(3) ? "You found the jackpot." : "So is the jackpot."}</div>
+                <div className="small muted">Take the next gift. {view.events.some((e) => e === 4 || e === 5) ? "You have met a Krampus, maybe the hidden one." : "Your hidden Krampus is still in one of your gifts."} {view.events.includes(3) ? "You found the jackpot." : "The jackpot is still in one of them too (unless an elf's bell dropped Krampus on it)."}</div>
               </button>
               <button className={`choice ${!choice.reach ? "on" : ""}`} onClick={() => setChoice({ ...choice, reach: false })}>
                 <div className="row"><Fire size={30} /><b>Stay by the fire</b></div>
@@ -552,8 +552,8 @@ export default function Game() {
         {phase === "choose" && info && info.round >= 4 && (
           <div className="reveal" style={{ marginTop: 16 }}>
             <h2>The sack is empty</h2>
-            <p className="muted">{duel?.mine === "rival"
-              ? <>Open it: the contract finds the biggest haul under encryption and reveals only the winning seat. As a duel rival your sack is paid only through the duel: if your haul ({view?.haul ?? "?"}) beats the challenger's, you get +{DUEL_PRIZE} cUSDT.</>
+            <p className="muted">{duel && duel.rivalId > 0n
+              ? <>Open it: the contract finds the biggest haul under encryption and reveals only the winning seat. A duelled sack is paid only through the duel: if your haul ({view?.haul ?? "?"}) beats your {duel.mine === "rival" ? "challenger" : "rival"}'s, you get +{DUEL_PRIZE} cUSDT.</>
               : <>Open it: the contract finds the biggest haul under encryption and reveals only the winning seat. Your haul ({view?.haul ?? "?"}) is paid privately in cUSDT: ×3 if you won, as is if you didn't.</>}</p>
             <button className="btn big" onClick={onOpen}>Open the sack</button>
           </div>
