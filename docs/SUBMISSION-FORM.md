@@ -58,7 +58,7 @@ an `FHE.randEbool` coin; the outcome then says "tie", so each player learns that
 Both reveals are locked until the dare settles. An unaccepted dare can be cancelled, and the sack becomes a normal solo
 game. An abandoned dare can be voided 6 hours after the accept: if exactly one side opened and the other had started
 playing, the side that opened wins by forfeit; if the other side never played, the dare is called off. A lobby keeper
-(a script) keeps three dares open so a visitor alone can always play one.
+(a script) keeps up to three dares open so a visitor alone can usually play one.
 
 Why it needs FHE (the adversary is the player and anyone reading the chain):
 - if the sack were public you would know where Krampus is;
@@ -106,7 +106,7 @@ This project is not audited, endorsed or operated by Zama. Use at your own risk.
   - It would help to document officially that a proof may be reused across transactions, and whether handle-index
     leakage matters.
   - A lower-latency input path would make real-time games much easier.
-- **HCU:** a 4-seat round is ~150 ops, about 10M gas on Sepolia (v7 receipts). The 5M depth cap was the real design constraint.
+- **HCU:** a 4-seat round is ~150 ops, about 10M gas on Sepolia (v7 receipts). The 5M depth cap was the limit we designed around; on v7 a round uses 2.01M of it (40%) and 9.37M of the 20M HCU limit (47%).
   - A per-function HCU report in the Hardhat plugin (we probed it by bisection) would save time.
 - **SDK 3.9:** `ViemSigner` with no injected `ethereum` makes burner wallets trivial, which is great for games.
   - The `encrypt()` docs could mention batching many values in one proof.
