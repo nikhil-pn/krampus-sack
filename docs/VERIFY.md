@@ -34,10 +34,12 @@ public-decrypts the history, prints a slot-by-slot table (draw, event, expected,
 thresholds, the hauls (contract vs replay), the hiding places with who chose them and whether the draws match, and a
 verdict. Nothing is signed; no key is needed.
 
-Games on earlier contracts: `DEPLOYMENT=v6 GAME=<id> …` reads `deployments-public/sepolia-v6.json`. The rules changed
-between versions, so replay an older game with the rules of its version: v6 elves did not keep reaching while behind
-(v6: `git checkout f1c5da7`); contracts before v6 have no hiding places; v1–v4 used an earlier elf-target rule (ties
-went to the guest; v4: `git checkout cabe7b7`).
+Games on earlier contracts: `DEPLOYMENT=v6 GAME=<id> …` reads that contract's address from
+`deployments-public/sepolia-v6.json`, but the replay uses the rules in the current `shared/replay.ts`, and the rules
+changed between versions. v6 elves did not keep reaching while behind the leader, so a v6 game can show a mismatch under
+v7 rules. Replay an older game at the commit of its version, where `sepolia.json` still points at that contract:
+`git checkout f1c5da7` for v6, `git checkout cabe7b7` for v4 (v1–v4 also sent ties to the guest; contracts before v6 have
+no hiding places, and the verifier skips that check for them).
 
 ## 3. The bytecode matches the source
 
