@@ -20,7 +20,8 @@ import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984
 /// They read the encrypted hauls and aim Krampus at whoever leads, so a hidden lead is a target.
 /// When the sack is empty, an encrypted argmax picks the biggest haul. Only the winning seat
 /// is made public. The guest's haul is paid as a confidential cUSDT (ERC-7984) transfer, tripled
-/// if the guest won: the multiplier is chosen under encryption, so the amount never leaks.
+/// if the guest won. The amount stays private because the haul does (the crowned seat is public,
+/// so the multiplier itself is not a secret).
 ///
 /// Hiding places: every fresh sack hides one sure Krampus and one sure jackpot among the guest's
 /// four gifts, placed by the house inside FHE and written obliviously.

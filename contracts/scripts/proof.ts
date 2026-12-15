@@ -65,7 +65,7 @@ async function main() {
   }
   out.push("");
   if (ds.length) {
-    out.push("## Duels", "", "Both games of a duel use the same 16 draw handles and the same elf thresholds. The outcome is computed under FHE when the second sack opens (the judging happens inside that `openSack`), and settled with a KMS proof checked on-chain.", "");
+    out.push("## Duels", "", "Both games of a dare share the same 12 elf-gift handles, the elf thresholds and the challenger's base draws; the rival's own 4 gifts are rewritten under FHE with the hiding places the challenger sealed. The outcome is computed under FHE when the second sack opens (the judging happens inside that `openSack`), and settled with a KMS proof checked on-chain.", "");
     out.push("| Duel | Offer | Accept | Outcome (KMS-verified) | Settle | Page |");
     out.push("|---|---|---|---|---|---|");
     for (const d of ds) {

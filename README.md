@@ -24,7 +24,7 @@ Only the winner is ever revealed. Prizes are confidential cUSDT (ERC-7984).
 > [!IMPORTANT]
 > **For judges: one minute.** The six criteria, one line each with evidence: [JUDGE.md](JUDGE.md).
 >
-> - **Live on Sepolia:** contract v6 [`0xA991EB979262100FE12F1D9f29A101c78212eA7b`](https://sepolia.etherscan.io/address/0xA991EB979262100FE12F1D9f29A101c78212eA7b), source verified on [Sourcify](https://repo.sourcify.dev/11155111/0xA991EB979262100FE12F1D9f29A101c78212eA7b). Site: https://krampus-sack.vercel.app (a burner wallet and test gas are set up for you).
+> - **Live on Sepolia:** contract v6 [`0xA991EB979262100FE12F1D9f29A101c78212eA7b`](https://sepolia.etherscan.io/address/0xA991EB979262100FE12F1D9f29A101c78212eA7b), source verified on [Sourcify](https://repo.sourcify.dev/11155111/0xA991EB979262100FE12F1D9f29A101c78212eA7b) and [Blockscout](https://eth-sepolia.blockscout.com/address/0xA991EB979262100FE12F1D9f29A101c78212eA7b?tab=contract). Site: https://krampus-sack.vercel.app (a burner wallet and test gas are set up for you).
 > - **Hidden hiding places.** Every sack puts one sure Krampus and one sure jackpot among your four gifts. The house picks the places inside FHE and rewrites all four gifts with `FHE.select`, so storage never shows which is which. Reach in all four rounds and you will meet Krampus; your bell and when you stay decide what he costs you.
 > - **One transaction per round** resolves you and all three elves inside FHE. The elves read the encrypted hauls and aim Krampus at whoever leads, which can be you, and you can't see it coming.
 > - **Sealed dares.** You choose, encrypted, which of a friend's four gifts is Krampus and which is the jackpot. They play your sack against the same elves and learn your choice only when their own sack is open. The two hauls are compared with `FHE.gt`/`FHE.lt` and only the outcome is published, with a KMS proof checked on-chain. Equal hauls go to Krampus's encrypted coin (`FHE.randEbool`). The outcome then says "tie", so each player learns that the other's haul equalled their own.
@@ -149,7 +149,7 @@ one side had opened, that side wins by forfeit (`DuelForfeited`); if neither had
 
 **Private recap.** At `openSack` the contract shares four values with the guest's key only (`recapHandles(id)`):
 where Krampus was (trap), where the jackpot was (treat), their rank (1 + elves strictly ahead), and an ambush bitmask
-(bit `r` set when an elf's bell put Krampus into the guest's round-`r` gift). A challenger reads the dare they sealed
+(bit `r` set when an elf's bell put Krampus into the guest's round-`r` gift; the check is `origin != slot`, so a re-plant onto a gift that already held Krampus is not flagged). A challenger reads the dare they sealed
 through `dareHandles(id)`.
 
 ## Why it has to be encrypted

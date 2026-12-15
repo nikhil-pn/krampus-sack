@@ -38,7 +38,7 @@ When the sack is empty:
 - an encrypted argmax finds the biggest haul;
 - only the winning seat is made publicly decryptable, then crowned on-chain with `FHE.checkSignatures`;
 - the guest's haul is paid as a confidential cUSDT transfer (ERC-7984), tripled if the guest won; the ×3/×1 is selected
-  under FHE from the encrypted winner, so the amount never leaks;
+  under FHE from the encrypted winner; the amount stays private because the haul does (the crowned seat, and so the multiplier, is public);
 - the guest alone can decrypt a private recap: where Krampus and the jackpot were, their place at the table, and the
   rounds in which an elf's bell put Krampus into their gift.
 
