@@ -106,7 +106,7 @@ describe("Hiding places, sealed dares and the private recap", function () {
     expect(seenTrap.size).to.be.greaterThan(1); // the house places are random, not fixed
   });
 
-  it("a guest who reaches in all four rounds always meets Krampus at least once", async function () {
+  it("a guest who reaches in all four rounds always meets Krampus, and finds the jackpot unless an elf ambushed that gift", async function () {
     this.timeout(300_000);
     for (let i = 0; i < 3; i++) {
       const id = await newGame(ctx, alice);
@@ -115,7 +115,14 @@ describe("Hiding places, sealed dares and the private recap", function () {
       const evs: number[] = [];
       for (const h of mine) evs.push(await dec8(ctx, h, alice)); // one at a time: the mock coprocessor rejects parallel decrypts
       expect(evs.some((e) => e === EV.SLIPPED || e === EV.TOOK)).to.equal(true);
-      expect(evs.includes(EV.JACKPOT)).to.equal(true); // and finds the jackpot
+      // The recap explains the night: Krampus sat in the trap gift, and the jackpot gift paid 15
+      // unless an elf's bell dropped Krampus onto it first (an ambush bit for that round).
+      await (await ctx.sack.connect(alice).openSack(id)).wait();
+      const [t, j, , a] = await ctx.sack.recapHandles(id);
+      const trap = await dec8(ctx, t, alice), treat = await dec8(ctx, j, alice), ambush = await dec8(ctx, a, alice);
+      expect([EV.SLIPPED, EV.TOOK]).to.include(evs[trap]);
+      if (((ambush >> treat) & 1) === 0) expect(evs[treat]).to.equal(EV.JACKPOT);
+      else expect([EV.SLIPPED, EV.TOOK]).to.include(evs[treat]);
     }
   });
 

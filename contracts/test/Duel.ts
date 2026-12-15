@@ -11,7 +11,7 @@ import { replay, SLOTS } from "../shared/replay";
 // Krampus's coin (FHE random bit): 1 tie with the coin to the challenger, 3 tie with the coin to the rival.
 
 const UNIT = 1_000_000n;
-const PRIZE = 15n * UNIT;
+const PRIZE = 30n * UNIT;
 const [CHALLENGER_WON, TIE_CHALLENGER, RIVAL_WON, TIE_RIVAL] = [0, 1, 2, 3];
 const DuelState = { None: 0, Live: 1, Judged: 2, Settled: 3, Void: 4 };
 const challengerWins = (o: number) => o === CHALLENGER_WON || o === TIE_CHALLENGER;
@@ -166,7 +166,7 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     expect(await ctx.sack.duelWins(bob.address)).to.equal(challengerWins(outcome) ? 0n : 1n);
   });
 
-  it("the rival's own sack pays nothing at open (paid only through the duel prize); the challenger's pays as usual", async () => {
+  it("a duelled sack pays nothing at open on either side (both are paid only through the duel prize)", async () => {
     const a = await newGame(ctx, alice);
     const b = await accept(ctx, bob, a);
     for (const [who, id] of [[alice, a], [bob, b]] as const) {
@@ -175,8 +175,8 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
       const rc = await (await ctx.sack.connect(who).openSack(id)).wait();
       const ev = rc.logs.map((l: any) => { try { return ctx.sack.interface.parseLog(l); } catch { return null; } }).find((x: any) => x?.name === "SackOpened");
       const delta = (await balanceOf(ctx, who)) - before;
-      if (who === alice) { expect(ev.args.paid).to.equal(true); expect(delta > 0n).to.equal(true); }
-      else { expect(ev.args.paid).to.equal(false); expect(delta).to.equal(0n); }
+      expect(ev.args.paid).to.equal(false);
+      expect(delta).to.equal(0n);
     }
   });
 
@@ -189,8 +189,9 @@ describe("Duels (same sealed sack, encrypted head-to-head)", function () {
     await finish(ctx, alice, a, CAREFUL);
     const r1 = await settle(ctx, a);
     expectOutcome(r1.outcome, await haulOf(ctx, alice, a), await haulOf(ctx, bob, b));
-    // challenger done (even crowned) before the rival accepts
+    // challenger seals the dare, then finishes (even crowned) before the rival accepts
     const c = await newGame(ctx, alice);
+    await offer(ctx, alice, c);
     await finish(ctx, alice, c, CAREFUL);
     const d = await accept(ctx, carol, c);
     await finish(ctx, carol, d, GREEDY);

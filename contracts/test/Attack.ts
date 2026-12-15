@@ -255,22 +255,23 @@ describe("Attack suite", function () {
     expect(60n * 3n * UNIT).to.be.lessThan(2n ** 64n);
   });
 
-  it("EXPLOIT (Low): the 10-paid-games cap is per address (a fresh burner is paid); DEFENCE (fixed in v4): banking a finished game until the next day no longer dodges the cap", async function () {
+  it("EXPLOIT (Low): the 10-paid-games cap is per address (a fresh burner is paid); DEFENCE (fixed in v4): banking a finished game until the next day no longer dodges the cap, and since v6 the paid slot is fixed at fill", async function () {
     this.timeout(600_000);
-    // three finished games: alice x2, bob (a second address of the same human) x1
-    const g1 = await newGame(ctx, alice);
-    const g2 = await newGame(ctx, alice);
-    const gb = await newGame(ctx, bob);
-    for (let r = 0; r < 4; r++) { await play(ctx, alice, g1, false, 4); await play(ctx, alice, g2, false, 4); await play(ctx, bob, gb, false, 4); }
     // alice has already used her 10 paid games today (written straight into storage to save 10 games)
-    const day = BigInt((await ctx.sack.gameInfo(g2)).startedAt) / 86_400n; // v4 counts by the day the sack was filled
+    const day = BigInt((await ethers.provider.getBlock("latest"))!.timestamp + 1) / 86_400n;
     await network.provider.send("hardhat_setStorageAt", [ctx.sackAddr, ethers.toBeHex(paidSlot(alice.address, day)), ethers.toBeHex(10n, 32)]);
     expect(await ctx.sack.paidGamesOn(alice.address, day)).to.equal(10n); // slot sanity check
+    // v6 decides `paid` when the sack is filled: alice's next two sacks are unpaid from the start
+    const g1 = await newGame(ctx, alice);
+    const g2 = await newGame(ctx, alice);
+    const gb = await newGame(ctx, bob); // bob: a second address of the same human
+    expect((await ctx.sack.gameFlags(g1)).paid).to.equal(false);
+    for (let r = 0; r < 4; r++) { await play(ctx, alice, g1, false, 4); await play(ctx, alice, g2, false, 4); await play(ctx, bob, gb, false, 4); }
     expect(paidFlag(ctx, await (await ctx.sack.connect(alice).openSack(g1)).wait())).to.equal(false);
     // sybil: the same human with a fresh burner is paid at once
     expect(paidFlag(ctx, await (await ctx.sack.connect(bob).openSack(gb)).wait())).to.equal(true);
     // banking: g2 sat finished-but-unopened (the guest already knows its haul). In v3 it paid a day later;
-    // in v4 it still counts against the day it was filled, so it stays unpaid.
+    // since v4 it counts against the day it was filled, and since v6 that is fixed at fill time.
     const [haulH] = await ctx.sack.guestHandles(g2);
     expect(await dec8(ctx, alice, haulH)).to.equal(4); // guest sees the haul before deciding to open
     await network.provider.send("evm_increaseTime", [86_400]);
