@@ -14,7 +14,7 @@ Built on @zama's FHEVM for #ZamaDeveloperProgram S5.
 
 2/
 You and 3 elves draw from 16 wrapped gifts over 4 rounds.
-One of your 4 gifts is a sure Krampus, another a sure jackpot. Nobody sees which.
+One of your 4 gifts is a sure Krampus, another a jackpot. Nobody sees which.
 Stay by the fire to bank your haul.
 Pull Krampus with your bell in hand: he goes to an elf.
 The elves gang up on whoever leads.
@@ -29,7 +29,7 @@ The places are drawn in FHE and all 4 gifts rewritten with FHE.select.
 4/
 Dare a friend. You hide Krampus and the jackpot in their sack; they hide them in yours when they accept. Both sealed.
 You play the same sack vs the same elves, at the same time.
-The chain compares the hidden hauls under FHE and publishes only who won (+30 cUSDT).
+The chain compares the hidden hauls under FHE and publishes only who won, or a tie (+30 cUSDT).
 
 5/
 At the end only the winning seat is revealed (KMS proof checked on-chain).
