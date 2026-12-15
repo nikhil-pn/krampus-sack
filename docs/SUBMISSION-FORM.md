@@ -106,7 +106,7 @@ This project is not audited, endorsed or operated by Zama. Use at your own risk.
   - It would help to document officially that a proof may be reused across transactions, and whether handle-index
     leakage matters.
   - A lower-latency input path would make real-time games much easier.
-- **HCU:** a 4-seat round is ~150 ops, about 9.4M gas on Sepolia (measured on v6). The 5M depth cap was the real design constraint.
+- **HCU:** a 4-seat round is ~150 ops, about 10M gas on Sepolia (v7 receipts). The 5M depth cap was the real design constraint.
   - A per-function HCU report in the Hardhat plugin (we probed it by bisection) would save time.
 - **SDK 3.9:** `ViemSigner` with no injected `ethereum` makes burner wallets trivial, which is great for games.
   - The `encrypt()` docs could mention batching many values in one proof.
