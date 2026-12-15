@@ -1,15 +1,28 @@
-// Play one full game on Sepolia end to end and print a timed proof log.
+// Play full solo games on Sepolia end to end and print a timed proof log per game.
 // Run: DEPLOYER_PRIVATE_KEY=... npx hardhat run scripts/smoke.ts --network sepolia
+// Options: GAMES=3 (how many), MOVES="r1,r2,r3,s;r2,s,s,s" (one list per game, cycled; rN = reach with the bell
+// planned on elf N, s = stay), REVEAL=0 to keep the games sealed, TAG=v5 for the log file name.
 import { ethers, fhevm, network } from "hardhat";
 import { FhevmType } from "@fhevm/hardhat-plugin";
 import fs from "fs";
 import { replay, EVENT_NAMES } from "../shared/replay";
 
-const t0 = Date.now();
-const log: string[] = [];
+let t0 = Date.now();
+let log: string[] = [];
 const lap = (m: string) => { const l = `${((Date.now() - t0) / 1000).toFixed(1).padStart(6)}s  ${m}`; console.log(l); log.push(l); };
 
+const parse = (m: string): [boolean, number][] => m.split(",").map((x) => (x.trim() === "s" ? [false, 1] : [true, Number(x.trim().slice(1)) || 1]));
+const STRATS = (process.env.MOVES || "r1,r2,r3,s;r2,r3,r1,r2;r3,r1,s,s;r1,r1,r2,r3").split(";").map(parse);
+
 async function main() {
+  const games = Number(process.env.GAMES || "1");
+  for (let i = 0; i < games; i++) {
+    t0 = Date.now(); log = [];
+    try { await playOne(STRATS[i % STRATS.length]); } catch (e: any) { console.error(`game ${i + 1} failed: ${e?.shortMessage || e?.message}`); }
+  }
+}
+
+async function playOne(reachPlan: [boolean, number][]) {
   await fhevm.initializeCLIApi();
   const dep = JSON.parse(fs.readFileSync(`deployments-public/${network.name}.json`, "utf8"));
   const [me] = await ethers.getSigners();
@@ -23,7 +36,6 @@ async function main() {
   let rc = await (await sack.newGame()).wait();
   const id = await sack.lastGameOf(me.address);
   lap(`newGame #${id} tx ${rc.hash} gas ${rc.gasUsed}`);
-  const reachPlan: [boolean, number][] = [[true, 1], [true, 2], [true, 3], [false, 1]];
   for (let r = 0; r < 4; r++) {
     const [reach, plan] = reachPlan[r];
     const enc = await fhevm.createEncryptedInput(addr, me.address).addBool(reach).add8(plan).encrypt();
@@ -44,6 +56,7 @@ async function main() {
   lap(`crown (checkSignatures) tx ${rc.hash} gas ${rc.gasUsed}`);
   const bal = await fhevm.userDecryptEuint(FhevmType.euint64, await cusdt.confidentialBalanceOf(me.address), dep.cUSDT, me);
   lap(`guest's private cUSDT balance: ${Number(bal) / 1e6} (this game paid ${Number(bal - balBefore) / 1e6}; ${seat === 0 ? "won: haul x3" : "lost: haul x1"})`);
+  if (process.env.REVEAL === "0") { fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v5"}-game-${id}.txt`, log.join("\n") + "\n"); return; }
   rc = await (await sack.revealSack(id)).wait();
   lap(`revealSack tx ${rc.hash} gas ${rc.gasUsed}`);
   const [o, e, p] = await sack.historyHandles(id);
@@ -56,7 +69,8 @@ async function main() {
   }
   const thresholds = [0, ...clear.slice(48, 51)];
   const rep = replay(clear.slice(0, 16), clear.slice(16, 32), clear.slice(32, 48), thresholds, clear.slice(51, 55));
-  lap(`replay: ok=${rep.ok} hauls=${rep.hauls.join("/")} winner=${rep.winner} elf thresholds=${thresholds.slice(1).join("/")} elf plans checked=${rep.planMismatches.length === 0} draws=${clear.slice(0, 16).join(",")}`);
-  fs.writeFileSync(`deployments-public/${network.name}-smoke-game-${id}.txt`, log.join("\n") + "\n");
+  const evs = clear.slice(16, 32);
+  lap(`replay: ok=${rep.ok} hauls=${rep.hauls.join("/")} winner=${rep.winner} elf thresholds=${thresholds.slice(1).join("/")} elf plans checked=${rep.planMismatches.length === 0} bells rang=${evs.filter((x) => x === 4).length} krampus took=${evs.filter((x) => x === 5).length} jackpots=${evs.filter((x) => x === 3).length} draws=${clear.slice(0, 16).join(",")}`);
+  fs.writeFileSync(`deployments-public/${network.name}-${process.env.TAG ?? "v5"}-game-${id}.txt`, log.join("\n") + "\n");
 }
 main().catch((e) => { console.error(e); process.exit(1); });
