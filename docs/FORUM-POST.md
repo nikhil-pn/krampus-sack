@@ -1,18 +1,19 @@
 # Zama Community Forum thread (Season 5 Confidential Gaming category)
 
-Title: Krampus Sack: a push-your-luck gift game with hidden hiding places, FHE elves and sealed dares (Season 5)
+Title: Krampus Sack: a push-your-luck gift game with hidden hiding places, FHE elves and symmetric sealed dares (Season 5)
 
 Body:
 
 Hi all! This is my Season 5 entry.
 
-**Play:** https://krampus-sack.vercel.app (no wallet needed) · **Code:** https://github.com/nikhil-pn/krampus-sack ·
-**Contract:** 0xA991EB979262100FE12F1D9f29A101c78212eA7b (Sepolia, v6)
+**Play:** https://krampus.exprmnts.fun (no wallet needed) · **Code:** https://github.com/nikhil-pn/krampus-sack ·
+**Contract:** 0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F (Sepolia, v7)
 
 **The game.** You and three elves draw from a sack of 16 wrapped gifts over 4 rounds. One of your four gifts is a sure
 Krampus and another a sure jackpot, and nobody can see which. Each round you choose to reach or to stay by the fire,
 which banks your haul. You also hold one bell: if you pull Krampus while you have it, he is re-planted into the path of
-the elf you named. The elves gang up on the leader, computed as an encrypted argmax, so a hidden lead makes you a target.
+the elf you named. The elves gang up on the leader, computed as an encrypted argmax, and keep reaching while they are
+behind, so a hidden lead makes you a target.
 
 **What stays encrypted:**
 - the sack itself (`FHE.randEuint8(16)` per slot);
@@ -23,19 +24,24 @@ the elf you named. The elves gang up on the leader, computed as an encrypted arg
 - all hauls, and the elves' choices.
 
 At the end only the winning seat is made publicly decryptable and verified with `FHE.checkSignatures`. The guest's haul
-is paid as a confidential cUSDT (ERC-7984) transfer, ×3 if they won (selected under FHE). Then the guest alone can
-decrypt a recap: where Krampus and the jackpot were, their rank, and most rounds in which an elf's bell ambushed them.
+is paid as a confidential cUSDT (ERC-7984) transfer, ×3 if they won (selected under FHE; the multiplier is public once
+the winner is crowned, the amount stays private because the haul does). Then the guest alone can decrypt a recap: where
+Krampus and the jackpot were, their rank, and the rounds in which an elf's bell ambushed them.
 
-**Sealed dares.** Before round 1 you can seal a dare: two encrypted inputs saying which of your rival's four gifts is
-Krampus and which is the jackpot. The rival plays your sack (the same 12 elf-gift handles and elf thresholds) with those
-places, and gets ACL access to them only at their own `openSack`. When both sacks are open, the second `openSack`
-compares the hauls with `FHE.gt`/`FHE.lt`, with a tie going to an `FHE.randEbool` coin. Only that outcome is made publicly
-decryptable, and `settleDuel` checks the KMS proof and pays the winner. Note that a tie is visible (it has its own
-outcome codes), so each player learns that the hauls were equal.
+**Symmetric sealed dares.** Before round 1 you seal two encrypted inputs: where Krampus and the jackpot hide in your
+rival's sack. Your own sack then waits (`playRound` reverts `WaitingForRival`). The rival accepts by sealing where they
+hide in yours (`acceptDuel(id, trap, treat, proof)`), and at that moment your four gifts are rewritten obliviously from
+your base draws with their layout. Both sacks share the same 12 elf-gift handles, elf thresholds and base draws; each
+player meets the layout the other chose and gets ACL access to it only at their own `openSack`. When both sacks are
+open, the second `openSack` compares the hauls with `FHE.gt`/`FHE.lt`, with a tie going to an `FHE.randEbool` coin. Only
+that outcome is made publicly decryptable, and `settleDuel` checks the KMS proof and pays the winner (at most 5 prizes
+per address per day). A tie is visible (it has its own outcome codes), so each player learns that the hauls were equal.
+An unaccepted dare can be cancelled, and the sack then plays as a normal solo game.
 
-An independent review of v5 found four ways to abuse duels and the daily cap. v6 fixes all four: a duelled sack pays
-only through the dare prize, a reveal after a void taints the unfinished partner game, the daily paid slot is taken at
-fill, and dares must be sealed before play, with a forfeit for whoever refuses to open.
+We had the entry attacked by blind review agents twice. The v5 review found four ways to abuse duels and the daily cap
+(fixed in v6). The v6 review found that a solo-opened sack could be accepted and voided for a forfeit prize, that one
+dare layout made dares about 60/40 for the challenger, that a stranger could collect a forfeit from an idle challenger,
+and that the recap missed some ambushes. v7 fixes all four, which is why dares are now symmetric. Every fix has a test.
 
 **Things that may be useful to other builders:**
 - One round, meaning 4 seats with ~150 FHE ops, fits in a single transaction under the HCU limits.
@@ -46,6 +52,8 @@ fill, and dares must be sealed before play, with a forfeit for whoever refuses t
   (21/256 or 22/256 per pair) rather than hide it.
 - `FHE.fromExternal` with an **empty** proof accepts any handle the caller is already allowed on, including the trivial
   `asEbool(true)` you may have granted every player. Require `proof.length != 0` if your inputs must be secret.
+- If you record events inside an oblivious write, set the flag in the same `select` as the write (we first derived our
+  ambush bits afterwards from `origin != slot`, which missed writes of 0 onto a slot that was already 0).
 - An opt-in "reveal the sack" step feeds one shared replay file used by the tests, a browser verify page and a terminal
   verifier (`scripts/verify.ts`, your own RPC, no key).
 
