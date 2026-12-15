@@ -22,9 +22,13 @@ import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984
 /// is made public. The guest's haul is paid as a confidential cUSDT (ERC-7984) transfer, tripled
 /// if the guest won: the multiplier is chosen under encryption, so the amount never leaks.
 ///
-/// Duels: a friend can accept your sack and play the exact same 16 draws against the same three
-/// elves (duplicate format, luck cancelled). Neither player can decrypt the other's haul; when both
-/// sacks are open the contract compares the two hauls under FHE and reveals only who won the duel.
+/// Hiding places: every fresh sack hides one sure Krampus and one sure jackpot among the guest's
+/// four gifts, placed by the house inside FHE and written obliviously.
+///
+/// Dares: before round 1 you can seal, encrypted, where Krampus and the jackpot hide in a friend's
+/// copy of your sack. They play the same 12 elf gifts against the same three elves. Neither player can
+/// decrypt the other's haul; when both sacks are open the contract compares the two hauls under FHE
+/// and reveals only who won. A duelled sack is paid only through the duel prize.
 contract KrampusSack is ZamaEthereumConfig {
     // ---------------------------------------------------------------- constants
 
