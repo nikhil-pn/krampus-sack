@@ -27,9 +27,9 @@ const loadTxs = (id: bigint): Tx[] => { try { return JSON.parse(localStorage.get
 function eventText(ev: number, plan?: number) {
   switch (ev) {
     case 0: return { title: "A lump of coal", sub: "+0. Better luck in the next round.", icon: <Coal size={72} /> };
-    case 1: return { title: "A small gift", sub: "+2 cUSDT into your haul.", icon: <Coins size={72} n={2} /> };
-    case 2: return { title: "A big gift", sub: "+5 cUSDT into your haul.", icon: <Coins size={72} n={4} /> };
-    case 3: return { title: "THE JACKPOT", sub: "+15 cUSDT into your haul.", icon: <Coins size={72} n={5} /> };
+    case 1: return { title: "A small gift", sub: "+2 into your haul.", icon: <Coins size={72} n={2} /> };
+    case 2: return { title: "A big gift", sub: "+5 into your haul.", icon: <Coins size={72} n={4} /> };
+    case 3: return { title: "THE JACKPOT", sub: "+15 into your haul.", icon: <Coins size={72} n={5} /> };
     case 4: return { title: "Krampus! Your bell rang.", sub: `You slipped him into ${NAMES[plan ?? 1]}'s path. Nobody saw it. Your bell is spent.`, icon: <Krampus size={80} /> };
     case 5: return { title: "Krampus took your sack.", sub: "No bell left. Your haul is gone, and the table has no idea.", icon: <Krampus size={80} /> };
     case 6: return { title: "Warm by the fire", sub: "You stayed. +1 per round, and Krampus can't reach you.", icon: <Fire size={72} /> };
@@ -92,13 +92,14 @@ export default function Game() {
   const [pastDuel, setPastDuel] = useState<G.DuelView | null>(null);
   const [copied, setCopied] = useState(false);
   const [offering, setOffering] = useState<"" | "encrypting" | "sealing">("");
-  const [dare, setDare] = useState<{ trap: number; treat: number }>({ trap: 2, treat: 0 });
+  const [dare, setDare] = useState<{ trap: number; treat: number }>(() => { const t = Math.floor(Math.random() * 4); return { trap: t, treat: (t + 1 + Math.floor(Math.random() * 3)) % 4 }; });
   const [sealedDare, setSealedDare] = useState<{ trap: number; treat: number } | null>(null);
   const [recap, setRecap] = useState<G.Recap | null>(null);
   const [muted, setMutedState] = useState(false);
   useEffect(() => setMutedState(Sfx.isMuted()), []);
   const settling = useRef(false);
   const waitShown = useRef(false);
+  const revealShown = useRef<number>(-1);
   const [revealing, setRevealing] = useState(false);
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
@@ -222,7 +223,7 @@ export default function Game() {
   }
 
   async function onPlay() {
-    if (!burner || id === null || !info) return;
+    if (!burner || id === null || !info || offering) return;
     setErr(""); setPhase("sending"); setWaitStart(Date.now()); setStep(0);
     const round = info.round;
     try {
@@ -258,7 +259,7 @@ export default function Game() {
     setErr(""); setPhase("opening"); setWaitStart(Date.now()); setStep(0);
     try {
       const hash = await G.openSack(burner, id);
-      addTx(id, { label: "Open the sack", hash, note: "Encrypted argmax over 4 hauls. Only the winning seat is made publicly decryptable. Your haul is paid as a confidential cUSDT transfer, ×3 if you won (picked under encryption)." });
+      addTx(id, { label: "Open the sack", hash, note: "Encrypted argmax over 4 hauls. Only the winning seat is made publicly decryptable. A solo sack pays the haul as a confidential cUSDT transfer (×3 if you won); a duelled sack pays only through the duel." });
       setInfo(await G.readGame(burner, id));
       await onCrown(true);
     } catch (e) { fail(e, "choose"); }
@@ -480,7 +481,7 @@ export default function Game() {
                   <li className={step > 0 ? "now" : ""}>Peek at your gift: user-decrypt, only your key can read it</li>
                 </>}
                 {(phase === "opening" || phase === "crowning") && <>
-                  <li className={step > 0 ? "done" : "now"}>Encrypted argmax over the hauls, confidential cUSDT payout (×3 if you won)</li>
+                  <li className={step > 0 ? "done" : "now"}>Encrypted argmax over the hauls, then {duel && duel.rivalId > 0n ? "the duel is judged under FHE once both sacks are open" : "a confidential cUSDT payout (×3 if you won)"}</li>
                   <li className={step > 1 ? "done" : step > 0 ? "now" : ""}>Public-decrypt the winning seat, verify the KMS proof on-chain</li>
                 </>}
               </ul>
@@ -560,8 +561,15 @@ export default function Game() {
                 </div>
               </> : <div className="small muted" style={{ marginTop: 6 }}>You rang it already. If you pull Krampus again, he takes your whole haul.</div>}
             </div>
+            {canChallenge && !duel?.offered && info.round === 0 && (
+              <div className="phone-only dare-inline" style={{ marginTop: 14 }}>
+                <p className="small" style={{ margin: "0 0 6px" }}><b>Dare a friend first.</b> Hide Krampus and the jackpot in their copy; only possible before round 1.</p>
+                {darePicker(true)}
+                <button className="btn small-btn" onClick={copyChallenge} disabled={!!offering}>{offerLabel}</button>
+              </div>
+            )}
             <div className="row wrapflex" style={{ marginTop: 14 }}>
-              <button className="btn big red" onClick={onPlay}>{choice.reach && view.active ? `Reach in (round ${info.round + 1})` : `Stay by the fire (round ${info.round + 1})`}</button>
+              <button className="btn big red" onClick={onPlay} disabled={!!offering}>{choice.reach && view.active ? `Reach in (round ${info.round + 1})` : `Stay by the fire (round ${info.round + 1})`}</button>
               <span className="tiny muted">One Sepolia transaction. Your move is already encrypted.</span>
             </div>
           </div>
@@ -580,7 +588,7 @@ export default function Game() {
         {phase === "reveal" && lastEvent !== null && (() => {
           const t = eventText(lastEvent, lastPlan);
           return (
-            <div className="reveal" style={{ marginTop: 16 }}>
+            <div className="reveal" style={{ marginTop: 16 }} ref={(el) => { if (el && revealShown.current !== info?.round) { revealShown.current = info?.round ?? -1; el.scrollIntoView({ behavior: "smooth", block: "center" }); } }}>
               <div className={lastEvent === 4 || lastEvent === 5 ? "shake" : "pop"} style={{ display: "inline-block" }}>{t.icon}</div>
               <h2>{t.title}</h2>
               <p className="muted">{t.sub}</p>
