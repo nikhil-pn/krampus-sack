@@ -35,6 +35,8 @@ export default function Verify({ id }: { id: string }) {
         const [th, hl] = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "seatHandles", args: [gid] })) as unknown as [Hex[], Hex[]];
         const [trapH, treatH] = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "recapHandles", args: [gid] })) as unknown as Hex[];
         const cid = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "challengeOf", args: [gid] })) as bigint;
+        // v7 dares are symmetric: a challenger's sack carries the hiding places its rival sealed at accept.
+        const rivalId = cid > 0n ? 0n : ((await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "duelInfo", args: [gid] })) as unknown as any[])[0] as bigint;
         const all = [...o, ...e, ...p, th[1], th[2], th[3], ...hl, trapH, treatH];
         const clear: Record<string, unknown> = {};
         for (let i = 0; i < all.length; i += 16) {
@@ -47,7 +49,7 @@ export default function Verify({ id }: { id: string }) {
         setThresholds(thresholds);
         setPlans(p.map(n));
         setRep(r);
-        setLayout({ trap: n(trapH), treat: n(treatH), ok: checkLayout(o.map(n), n(trapH), n(treatH)), by: cid > 0n ? `the challenger of sack #${cid}` : "the house (FHE random)" });
+        setLayout({ trap: n(trapH), treat: n(treatH), ok: checkLayout(o.map(n), n(trapH), n(treatH)), by: cid > 0n ? `the challenger, sack #${cid}, when they sealed the dare` : rivalId > 0n ? `the rival, sack #${rivalId}, when they accepted the dare` : "the house (FHE random)" });
         setMsg("");
       } catch (e: any) { setErr(e?.shortMessage || e?.message || String(e)); }
     })();
@@ -69,7 +71,7 @@ export default function Verify({ id }: { id: string }) {
             <p className="muted small">Replayed all 16 draws in your browser with the published rules. Every event the contract recorded matches ({16 - rep.mismatches.length}/16), and the replayed winner is {NAMES[rep.winner]}; the on-chain crown says {NAMES[info.winnerSeat]}.</p>
             <p className="small">Final hauls: {rep.hauls.map((h, s) => `${NAMES[s]} ${h}`).join(" · ")} {rep.haulMismatches.length === 0 ? "(match the contract's encrypted hauls)" : `(MISMATCH for ${rep.haulMismatches.map((s) => NAMES[s]).join(", ")})`}</p>
             {layout && <p className="small">Hiding places, chosen by {layout.by}: Krampus in the guest's gift {layout.trap + 1}, the jackpot in gift {layout.treat + 1}. {layout.ok ? "The original draws match (Krampus 0, jackpot 15)." : "MISMATCH: the original draws don't match the hiding places."}</p>}
-            {thresholds && <p className="small">Elf stop thresholds, hidden during the game: {[1, 2, 3].map((s) => `${NAMES[s]} ${thresholds[s]}`).join(" · ")}. Every elf reach/stay was re-derived from them, and every elf bell plan was checked against the aim-at-the-leader rule ({rep.planMismatches.length === 0 ? "all ok" : `${rep.planMismatches.length} broken`}).</p>}
+            {thresholds && <p className="small">Elf stop thresholds, hidden during the game: {[1, 2, 3].map((s) => `${NAMES[s]} ${thresholds[s]}`).join(" · ")}. Every elf reach/stay was re-derived from them and the chase rule (an elf behind the leader keeps reaching), and every elf bell plan was checked against the aim-at-the-leader rule ({rep.planMismatches.length === 0 ? "all ok" : `${rep.planMismatches.length} broken`}).</p>}
           </div>
           {(() => {
             // The story of the night, told from the replay: every bell that rang, where Krampus went, and what he did there.
@@ -82,11 +84,19 @@ export default function Verify({ id }: { id: string }) {
               if (st.event === 4) {
                 if (st.replantedInto === undefined) { lines.push(`Round ${st.round + 1}: ${NAMES[st.seat]} pulled Krampus, rang the bell and threw him out.`); continue; }
                 const tgt = at(st.replantedInto);
+                if (st.replantedInto % 4 === 0) {
+                  // An ambush: the same definition as bit r of the guest's private recap (set by the re-plant itself).
+                  const fate = !tgt ? "" : tgt.event === 6 ? ", but the guest was by the fire" : tgt.event === 5 ? ", and the guest pulled him with no bell: haul gone" : tgt.event === 4 ? ", and the guest pulled him but rang the bell" : "";
+                  lines.push(`Round ${st.round + 1}: ${NAMES[st.seat]} pulled Krampus, rang the bell and put him into the guest's round-${Math.floor(st.replantedInto / 4) + 1} gift (an ambush)${fate}.`);
+                  continue;
+                }
                 const who = NAMES[st.replantedInto % 4];
                 const fate = !tgt ? "" : tgt.event === 6 ? `, but ${who} was already by the fire: wasted` : tgt.event === 5 ? `, and ${who} pulled him with no bell: haul gone` : tgt.event === 4 ? `, and ${who} pulled him but rang a bell` : "";
                 lines.push(`Round ${st.round + 1}: ${NAMES[st.seat]} pulled Krampus, rang the bell and slipped him into ${who}'s round-${Math.floor(st.replantedInto / 4) + 1} gift${fate}.`);
               }
             }
+            const amb = [0, 1, 2, 3].filter((r) => rep.ambush & (1 << r));
+            lines.push(amb.length === 0 ? "No elf's bell put Krampus into the guest's gifts (no ambush bits in the guest's recap)." : `Ambushes on the guest, the same bits as the guest's private recap: ${amb.map((r) => `round ${r + 1}${at(4 * r)?.event === 6 ? " (by the fire)" : ""}`).join(", ")}.`);
             lines.push(`${NAMES[rep.winner]} took the night with ${rep.hauls[rep.winner]}.`);
             return (
               <div className="card" style={{ background: "rgba(0,0,0,.18)" }}>
