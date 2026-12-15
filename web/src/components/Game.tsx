@@ -138,6 +138,14 @@ export default function Game() {
   const [copied, setCopied] = useState(false);
   const [offering, setOffering] = useState<"" | "encrypting" | "sealing">("");
   const [offerStart, setOfferStart] = useState(0);
+  /** One set of dare controls in the DOM: inline under the moves on a narrow screen, in the side card otherwise. */
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 960px)");
+    const on = () => setNarrow(mq.matches);
+    on(); mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   const [dare, setDare] = useState<G.Layout>(randomLayout);
   /** What this player sealed for the other one: the challenger's dare, or the rival's hiding places in the challenger's sack. */
   const [sealedDare, setSealedDare] = useState<G.Layout | null>(null);
@@ -671,7 +679,7 @@ export default function Game() {
                 <h3>Your dare is sealed</h3>
                 <p className="small">Send this link; your rival hides Krampus and the jackpot in YOUR sack when they accept, then you both play.</p>
                 {sealedDare && <p className="tiny muted">You hid Krampus in their gift <b>{sealedDare.trap + 1}</b> and the jackpot in gift <b>{sealedDare.treat + 1}</b>. Only you can read this.</p>}
-                <div className="row wrapflex"><input className="linkbox mono" readOnly value={challengeLink} onFocus={(e) => e.currentTarget.select()} /><button className="btn" onClick={copyChallenge} disabled={!!offering}>{copied ? "Copied" : "Copy link"}</button></div>
+                <div className="row wrapflex"><span className="linkbox mono" title="Your dare link">{challengeLink}</span><button className="btn" onClick={copyChallenge} disabled={!!offering}>{copied ? "Copied" : "Copy link"}</button></div>
                 <div className="wait small"><div className="spinner" /><div>Waiting for a rival. This page checks every few seconds; Reach in and Stay unlock the moment they accept.</div></div>
                 <button className="btn ghost small-btn" onClick={onCancelDare} disabled={cancelling}>{cancelling ? "Cancelling the dare…" : "Cancel the dare and play alone"}</button>
               </div>
@@ -712,7 +720,7 @@ export default function Game() {
                 </div>
               </> : <div className="small muted" style={{ marginTop: 6 }}>You rang it already. If you pull Krampus again, he takes your whole haul.</div>}
             </div>
-            {canChallenge && !duel?.offered && info.round === 0 && (
+            {narrow && canChallenge && !duel?.offered && info.round === 0 && (
               <div className="phone-only dare-inline" style={{ marginTop: 14 }}>
                 <p className="small" style={{ margin: "0 0 6px" }}><b>Dare a friend first.</b> Hide Krampus and the jackpot in their sack; only before round 1. Your sack then waits until they accept and hide yours.</p>
                 {darePicker(true)}
@@ -827,8 +835,10 @@ export default function Game() {
             {canChallenge || waiting ? (
               <>
                 <p className="tiny muted" style={{ margin: "0 0 8px" }}>{waiting ? "Your dare is sealed. When a rival accepts, they hide Krampus and the jackpot in your sack; then you both play at the same time." : `Dare a friend: you hide Krampus and the jackpot in their sack, they hide them in yours. Seal it before round 1; your sack waits until they accept. A duelled sack is paid only through the dare prize (+${DUEL_PRIZE} cUSDT to the winner, at most ${DUEL_PRIZES_PER_DAY} a day).`}</p>
-                {darePicker(true)}
-                <div className="row"><input className="linkbox mono" readOnly value={challengeLink} onFocus={(e) => e.currentTarget.select()} /><button className="btn small-btn" onClick={copyChallenge} disabled={!!offering}>{offering ? "Sealing…" : copied ? "Copied" : duel?.offered ? "Copy" : "Seal"}</button></div>
+                {waiting ? darePicker(true) : narrow ? <p className="tiny muted" style={{ margin: 0 }}>Pick the hiding places and seal the dare under your moves.</p> : <>
+                  {darePicker(true)}
+                  <div className="row wrapflex"><span className="linkbox mono" title="Your dare link">{challengeLink}</span><button className="btn small-btn" onClick={copyChallenge} disabled={!!offering}>{offering ? "Sealing…" : copied ? "Copied" : "Seal the dare and copy link"}</button></div>
+                </>}
               </>
             ) : duel && (
               <p className="tiny muted" style={{ margin: 0 }}>Same elves and elf gifts as #{(duel.mine === "challenger" ? duel.rivalId : duel.challengeId).toString()}; each of you plays against the hiding places the other chose.{sealedDare ? ` You hid Krampus in their gift ${sealedDare.trap + 1} and the jackpot in gift ${sealedDare.treat + 1}.` : ""} {rivalInfo ? (rivalInfo.status === 1 ? `Your rival is on round ${Math.min(rivalInfo.round + 1, 4)} of 4.` : "Your rival has opened their sack.") : ""} Their haul is a ciphertext you can't read, and yours is to them. <Link href={`/duel/${duel.challengeId}`}>Duel page</Link></p>
