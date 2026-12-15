@@ -11,10 +11,13 @@ agents that were not told what to expect. The history, in order:
   `replay()` on 3,000 games) found two Medium, one Low and two Info findings. **v7 fixes four of the five**; the fifth
   (a sybil playing both seats of a dare) cannot be fixed by a contract and is limited by a daily prize cap. Each fix has
   a test.
+- A blind engineering review of v7 found one Low and three Info items (E-1, E-2, E-3, E-8). v7 is final for the
+  event, so they are listed as open below with what limits them; the reviewer's front-running, proof-replay, double-payout,
+  overflow and reentrancy attempts all failed.
 
 **Bottom line:** the confidentiality design held against everything we and the reviewers tried: nobody read a value the
-ACL table says they can't. Every finding the reviewers confirmed was economic (who gets paid, and when) or a recap that
-under-reported; our own suite also found one self-inflicted leak (F-05, a move sent in the clear), fixed in v4.
+ACL table says they can't. Every finding the reviewers confirmed was economic (who gets paid, and when), a recap that
+under-reported, or a claim worded too strongly; our own suite also found one self-inflicted leak (F-05, a move sent in the clear), fixed in v4.
 The remaining limits are economic (sybils on testnet) or off-chain (faucet availability, the trust behind a replay), and
 are listed below with the reasoning.
 
@@ -51,6 +54,41 @@ secrets of its own, and the house (the deployer) has no admin powers after deplo
 | A griefer | lock someone's reveal, strand a dare, snipe a forfeit, drain the faucet | dares are opt-in; an unaccepted dare can be cancelled; anyone can void an accepted dare 6 hours after the accept (the side that opened wins by forfeit only if the other side started and walked away); the faucet has per-address, per-IP and shared on-chain budgets |
 
 ## Findings and fixes
+
+### Found by a blind engineering review of v7 (open; v7 is final for the event)
+
+A blind reviewer (an FHEVM engineer lens, who had not read the earlier reports) attacked v7 on 15 Dec 2026 with 7 probe
+tests in the mock and a 120,000-dare clear-text simulation. Every finding is Low or Info. v7 is the submitted contract
+and is not redeployed, so these are listed as open, with what limits them and the fix a v8 would make.
+
+| ID | Sev | Finding on v7 | What limits it | Fix for a v8 |
+|---|---|---|---|---|
+| E-1 | Low (griefing) | **A no-show accept burns the challenger's daily paid slot.** The slot is taken at fill; once anyone accepts, the challenger's sack is never paid at `openSack`; there is no cancel after an accept; and a void pays no forfeit when the accepter never played (the L-1 rule). | It costs the griefer an `acceptDuel` transaction (~9.6M gas on Sepolia). The challenger loses one of 10 daily paid slots, not funds, and can still play the sack and win the dare if the accepter plays. | Release the challenger's paid slot when a dare is accepted. |
+| E-2 | Info | **Second-mover option.** The first sack to open makes its winner seat public at once. The other player, still at round 0, can read it and choose to play or walk away, and walking away at round 0 pays no forfeit. | In the reviewer's 120,000-dare simulation the information is worth at most 0.25 percentage points of win rate, and walking away earns the walker nothing (the dare is just called off). | Make the crowned seat of a duelled sack public only after the dare is judged. |
+| E-3 | Info (documented) | **A tie tells each player the other's haul.** Outcomes 1 and 3 mean "hauls equal, decided by the coin", so each player learns the other's exact haul (equal to their own). | Already listed under "Corrected claims" and in the limits below. The docs say the dare publishes who won **or a tie**. | Fold the coin into the comparison under FHE so only a winner is decrypted. |
+| E-8 | Info (design and docs) | **The "sure jackpot" is not sure.** An elf's bell can re-plant Krampus onto the gift that held your jackpot (`_replant`). The test name already says so ("…unless an elf ambushed that gift"). | The recap's ambush bits show when it happened. The docs now say "a jackpot is hidden among your 4 gifts (an elf's bell can still drop Krampus on top of it)". | None needed; it is part of the game. Only the wording was wrong. |
+
+The same review also flagged two tooling items the main session is fixing outside the contract: `scripts/verify.ts`
+named the house as the author of a v7 challenger's layout (it was the rival), and the gas-cap tests assert on mock gas,
+which is 2.4–4.2× below Sepolia (Sepolia receipts are in the README).
+
+**What the reviewer tried and could not break (refuted):**
+- **Front-running an accept.** A `cancelDuel` and an `acceptDuel` in the same block: exactly one lands. If the cancel
+  wins, the sack keeps its house layout and stays paid. A second accepter reverts `DuelTaken`; no layout is written.
+- **Proof replay.** Dare A's `settleDuel` proof cannot settle dare B, and a `crown` proof cannot settle a dare: both
+  revert in `FHE.checkSignatures` (the proof is bound to its handle). A second settle reverts on state.
+- **The dare state machine.** The challenger cannot play, open or reveal before an accept or cancel
+  (`WaitingForRival`); nothing can be re-offered (`AlreadyOffered`); a rival's game cannot be duelled; a cancelled dare
+  cannot be accepted; a judged dare cannot be voided.
+- **Double payout.** No path pays a duelled sack at `openSack`; the dare prize and the forfeit are exclusive by
+  `DuelState` and both go through the same capped `_payPrize`.
+- **Overflow.** The largest possible haul is 60 (an elf) or 46 (the guest), inside `euint8`; the largest payout fits
+  `euint64`.
+- **Reentrancy.** Status is set before every external call; ERC-7984 `confidentialTransfer` has no receiver hook, and
+  the token address is immutable.
+
+The reviewer measured HCU with `fhevm.computeTransactionHCU`: `playRound` uses 9.37M of the 20M per-transaction HCU
+limit (47%) and 2.01M of the 5M depth limit (40%); `newGame` 2.89M (14%), `acceptDuel` 2.05M (10%).
 
 ### Found by an independent review of v6, fixed in v7
 
@@ -155,6 +193,9 @@ Reasoning-only checks (the mock can't show these):
 
 - **Sybils and the cap.** Paid games are capped at 10 per address per day, and burners are free. On testnet the cap is a speed bump, not sybil resistance. A mainnet version would use stakes (README, roadmap).
 - **A sybil can play both seats of a dare (I-2).** Then they know both layouts. Dare prizes are capped at 5 per address per day (later wins still count, unpaid), so a sybil pair earns at most that per address, the same order of farming as fresh burners. Staked dares would remove it.
+- **A no-show accept costs the challenger a paid slot (E-1).** See above; the loss is one daily paid slot, not funds.
+- **The first sack to open shows its winner seat (E-2).** The other player can see it before playing; worth at most 0.25 points of win rate in simulation, and walking away earns nothing.
+- **The jackpot can be ambushed (E-8).** An elf's bell can drop Krampus on top of your jackpot gift; the recap shows it.
 - **A sealed dare waits.** The challenger can't play until someone accepts. If nobody does, the challenger cancels (`cancelDuel`) and plays the sack solo, paid as usual. The lobby keeper keeps open dares available so a visitor never waits for a stranger.
 - **One reveal narrows down the other player.** After a dare, either player's `revealSack` publishes the elf gifts and thresholds both games share. With the other player's public crowned seat and the outcome, an observer can narrow down that player's moves and haul. The other player's own hiding places stay sealed unless they reveal too.
 - **A tie is visible.** Outcomes 1 and 3 say the hauls were equal before the coin chose a winner (see "Corrected claim").
