@@ -88,20 +88,44 @@ function assign(user: string, bundle: Bundle, id: bigint) {
 
 // ------------------------------------------------------------------ transactions
 
-async function send(b: Burner, functionName: string, args: readonly unknown[]) {
+async function send(b: Burner, functionName: string, args: readonly unknown[], extraGas = 0n) {
   const req = { address: SACK_ADDRESS, abi: sackAbi, functionName, args, account: b.account } as any;
   const est = await b.publicClient.estimateContractGas(req);
-  const gas = (est * 125n) / 100n > 16_000_000n ? 16_000_000n : (est * 125n) / 100n;
+  const want = (est * 125n) / 100n + extraGas;
+  const gas = want > 16_000_000n ? 16_000_000n : want;
   const hash = await b.walletClient.writeContract({ ...req, gas });
   const receipt = await b.publicClient.waitForTransactionReceipt({ hash, timeout: 180_000 });
   if (receipt.status !== "success") throw new Error(`${functionName} reverted (${hash})`);
   return receipt;
 }
 
-/** Fill a new sack, or (duelOf > 0) accept a duel and play that exact sealed sack. */
-export async function startGame(sdk: ZamaSDK, b: Burner, duelOf: bigint = 0n) {
+export type Layout = { trap: number; treat: number };
+
+/** Encrypt hiding places (rounds 0..3, trap != treat) for this contract and this player: one input proof. */
+async function encryptLayout(sdk: ZamaSDK, b: Burner, l: Layout) {
+  if (!(l.trap >= 0 && l.trap < 4 && l.treat >= 0 && l.treat < 4 && l.trap !== l.treat)) throw new Error("Pick two different gifts for Krampus and the jackpot.");
+  const enc = await sdk.encrypt({
+    values: [{ type: "euint8" as const, value: BigInt(l.trap) }, { type: "euint8" as const, value: BigInt(l.treat) }],
+    contractAddress: SACK_ADDRESS,
+    userAddress: b.account.address,
+  });
+  const [t, j] = enc.encryptedValues as Hex[];
+  return { t, j, proof: enc.inputProof as Hex };
+}
+
+/** Fill a new sack, or (duelOf > 0) accept a sealed dare and play that sack: `layout` is where the rival hides
+ *  Krampus and the jackpot in the challenger's sack, sealed in the same transaction as the accept.
+ *  onStep: 1 = moves sealed, 2 = hiding places encrypted (duel only). */
+export async function startGame(sdk: ZamaSDK, b: Burner, duelOf: bigint = 0n, layout?: Layout, onStep?: (n: number) => void) {
   const bundle = await prepareBundle(sdk, b.account.address);
-  const receipt = duelOf > 0n ? await send(b, "acceptDuel", [duelOf]) : await send(b, "newGame", []);
+  onStep?.(1);
+  let receipt;
+  if (duelOf > 0n) {
+    if (!layout) throw new Error("Pick where Krampus and the jackpot hide in their sack first.");
+    const enc = await encryptLayout(sdk, b, layout);
+    onStep?.(2);
+    receipt = await send(b, "acceptDuel", [duelOf, enc.t, enc.j, enc.proof]);
+  } else receipt = await send(b, "newGame", []);
   let id: bigint | null = null;
   for (const log of receipt.logs) {
     try {
@@ -122,8 +146,12 @@ export async function playRound(b: Burner, id: bigint, round: number, reach: boo
   return receipt.transactionHash;
 }
 
+/** In a dare both players open at about the same time: whoever lands second also judges the dare under FHE
+ *  (about +0.5M gas), which an estimate made before the other side's open landed doesn't include. */
+const JUDGE_HEADROOM = 800_000n;
+
 export async function openSack(b: Burner, id: bigint) {
-  return (await send(b, "openSack", [id])).transactionHash;
+  return (await send(b, "openSack", [id], JUDGE_HEADROOM)).transactionHash;
 }
 
 /** Public decryption right after the transaction that allowed it can fail on a lagging RPC node (the relayer
@@ -152,7 +180,7 @@ export async function crownWinner(sdk: ZamaSDK, b: Burner, id: bigint) {
 export type DuelView = {
   challengeId: bigint; // the challenger's game id = the duel id
   rivalId: bigint; // 0 while nobody has accepted
-  state: number; // 0 open, 1 live, 2 judged, 3 settled, 4 void
+  state: number; // 0 open, 1 live, 2 judged, 3 settled, 4 void, 5 cancelled
   outcome: number; // once settled: 0 challenger won, 1 tie → coin to challenger, 2 rival won, 3 tie → coin to rival
   result: Hex;
   mine: "challenger" | "rival";
@@ -170,16 +198,20 @@ export async function readDuel(b: Pick<Burner, "publicClient">, id: bigint): Pro
   return { challengeId, rivalId: r[0] as bigint, state: Number(r[1]), outcome: Number(r[2]), result: r[3] as Hex, mine: cid > 0n ? "rival" : "challenger", offered };
 }
 
+/** A sealed dare nobody has accepted or cancelled yet: the challenger's sack waits (playRound reverts). */
+export const isWaiting = (d: DuelView | null | undefined) => !!d && d.offered && d.state === 0 && d.rivalId === 0n;
+
 /** Seal a dare on your sack (guest only): encrypt where Krampus (`trap`) and the jackpot (`treat`) hide in the
- *  rival's four gifts, rounds 0..3, then offer the duel. Nobody can accept a sack that wasn't offered. */
+ *  rival's four gifts, rounds 0..3, then offer the duel. Nobody can accept a sack that wasn't offered.
+ *  Your sack then waits until a rival accepts (and seals your hiding places) or you cancel the dare. */
 export async function offerDuel(sdk: ZamaSDK, b: Burner, id: bigint, trap: number, treat: number) {
-  const enc = await sdk.encrypt({
-    values: [{ type: "euint8" as const, value: BigInt(trap) }, { type: "euint8" as const, value: BigInt(treat) }],
-    contractAddress: SACK_ADDRESS,
-    userAddress: b.account.address,
-  });
-  const [t, j] = enc.encryptedValues as Hex[];
-  return (await send(b, "offerDuel", [id, t, j, enc.inputProof])).transactionHash;
+  const enc = await encryptLayout(sdk, b, { trap, treat });
+  return (await send(b, "offerDuel", [id, enc.t, enc.j, enc.proof])).transactionHash;
+}
+
+/** Withdraw a dare nobody accepted (challenger only): the sack then plays as a normal solo game. */
+export async function cancelDuel(b: Burner, id: bigint) {
+  return (await send(b, "cancelDuel", [id])).transactionHash;
 }
 
 export type Recap = { trap: number; treat: number; rank: number; ambush: number };
@@ -191,14 +223,22 @@ export async function decryptRecap(sdk: ZamaSDK, b: Burner, id: bigint): Promise
   return { trap: Number(out[r[0]]), treat: Number(out[r[1]]), rank: Number(out[r[2]]), ambush: Number(out[r[3]]) };
 }
 
-/** The hiding places you sealed for your rival (challenger only). */
-export async function decryptDare(sdk: ZamaSDK, b: Burner, challengeId: bigint): Promise<{ trap: number; treat: number }> {
-  const r = (await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "dareHandles", args: [challengeId] })) as unknown as Hex[];
-  const out = await sdk.decryption.decryptValues(r.map((h) => ({ encryptedValue: h, contractAddress: SACK_ADDRESS })));
+/** The hiding places you sealed for the other player, from either side: the challenger's are the duel's
+ *  dareHandles; the rival's are the challenger game's trap/treat (written at accept, readable by the rival). */
+export async function decryptMySeal(sdk: ZamaSDK, b: Burner, d: Pick<DuelView, "challengeId" | "mine">): Promise<Layout> {
+  const r = (d.mine === "challenger"
+    ? await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "dareHandles", args: [d.challengeId] })
+    : await b.publicClient.readContract({ address: SACK_ADDRESS, abi: sackAbi, functionName: "recapHandles", args: [d.challengeId] })) as unknown as Hex[];
+  const out = await sdk.decryption.decryptValues([r[0], r[1]].map((h) => ({ encryptedValue: h, contractAddress: SACK_ADDRESS })));
   return { trap: Number(out[r[0]]), treat: Number(out[r[1]]) };
 }
 
-/** Void a duel that is still not judged an hour after the rival accepted (anyone may do this). */
+/** The hiding places you sealed for your rival (challenger only). */
+export async function decryptDare(sdk: ZamaSDK, b: Burner, challengeId: bigint): Promise<Layout> {
+  return decryptMySeal(sdk, b, { challengeId, mine: "challenger" });
+}
+
+/** Void a duel that is still not judged DUEL_WINDOW (6 h) after the rival accepted (anyone may do this). */
 export async function voidDuel(b: Burner, challengeId: bigint) {
   return (await send(b, "voidDuel", [challengeId])).transactionHash;
 }
