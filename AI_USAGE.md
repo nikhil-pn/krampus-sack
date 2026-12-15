@@ -70,7 +70,7 @@ runs.
 | The v5 duel let a sybil rival who played first preview the challenger's paid game; a reveal after a void handed the other side perfect information; the paid slot was spent at open; a dare could be offered after the result was known | a blind FHE-engineer review of v5, with exploit tests | v6 fixes, each re-run in `Fixes.ts` |
 | v5's README said a dare tie "never leaks that the hauls were equal"; the outcome codes say it was a tie | a blind rubric judge | wording corrected |
 | PROOF.md was left stale: the v5 record ("3 games, 0 crowned") was presented as v6 evidence | blind rubric judges, on v5 and again on v6 | regenerated from events with `scripts/proof.ts` as a release step |
-| `{{GAMES}}` and `{{DUELS}}` template placeholders were left in the README and JUDGE.md | a blind rubric judge on v6 | real counts from PROOF.md; the docs now avoid any number they can't state |
+| Unfilled template placeholders for the game and dare counts were left in the README and JUDGE.md | a blind rubric judge on v6 | real counts from PROOF.md; the docs now avoid any number they can't state |
 | "Your payout amount is never in the clear", while the ×3/×1 multiplier is public once the winner is crowned | a blind rubric judge on v6 | copy now says the amount stays private because the haul does |
 | PROOF.md, a screenshot caption and UI copy still said both dare games share "all 16 draws"; since v6 they share 12 elf gifts and the base draws | a blind rubric judge on v6 | wording corrected |
 | A commit message said "Sourcify full match"; Sourcify returns `match` (partial), and with `bytecodeHash: "none"` an exact match is impossible | a blind rubric judge on v6 | the docs say "verified on Sourcify (match)" |
