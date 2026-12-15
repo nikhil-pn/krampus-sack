@@ -7,7 +7,7 @@ Warning: the form takes one submission per email and cannot be edited afterwards
 | Field | Answer |
 |---|---|
 | Project name | **Krampus Sack** (no "Zama" in the name; that is a form rule) |
-| One-liner | A push-your-luck holiday gift game where the sack, the elves' moves and every haul stay encrypted on-chain; your four gifts hide a sure Krampus and a sure jackpot nobody can see, and in a sealed dare you and a friend each choose where they hide in the other's sack. |
+| One-liner | A push-your-luck holiday gift game where the sack, the elves' moves and every haul stay encrypted on-chain; your four gifts hide a sure Krampus and a jackpot nobody can see, and in a sealed dare you and a friend each choose where they hide in the other's sack. |
 | GitHub (contracts + frontend) | https://github.com/nikhil-pn/krampus-sack |
 | Live demo | https://krampus.exprmnts.fun (mirror: https://krampus-sack.vercel.app) |
 | Contract (Sepolia) | 0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F (v7, source verified on Sourcify and Blockscout) |
@@ -23,7 +23,7 @@ Every on-chain mystery box is already open: anyone can read the contract storage
 You and three elves take turns drawing from a sack of 16 wrapped gifts over 4 rounds:
 - Each gift is an independent `FHE.randEuint8(16)` draw against published odds. Krampus's odds rise every round, from
   2/16 to 5/16. Pull him without your bell and he takes your whole haul.
-- Hiding places: one of your four gifts is always a sure Krampus and another a sure jackpot (+15). The house picks the
+- Hiding places: one of your four gifts is always a sure Krampus and another the jackpot (+15; an elf's bell can still drop Krampus on top of it). The house picks the
   pair inside FHE (one 8-bit draw mod 12, so each of the 12 placements has 21/256 or 22/256) and rewrites all four of
   your gifts with `FHE.select`, so storage shows nothing about which is which. Reach in every round and you will meet
   him, so the bell and the moment you stay are real decisions.
