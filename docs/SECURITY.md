@@ -23,7 +23,10 @@ are listed below with the reasoning.
 
 ## The attack suite in numbers
 
-60 tests run in CI. **44 of them try something the contract or the replay must refuse or detect**; the other 16 check
+60 tests run in CI. **44 of them are attack tests.** 40 show an attack being refused or detected. 2 refuse one attack
+and document a known limit in the same test (a proven ciphertext can be reused across rounds; the paid-games cap is per
+address, so a fresh burner is paid). 2 only document a known limit (an under-funded treasury pays an encrypted 0; the
+replay alone trusts its decryption source). The documented limits are listed under "Known, accepted limits". The other 16 check
 the game rules (draws, elves, payouts, hiding places, the dare comparison). Each row names its test files; the
 test names are in the tables further down.
 
@@ -68,9 +71,12 @@ and is not redeployed, so these are listed as open, with what limits them and th
 | E-3 | Info (documented) | **A tie tells each player the other's haul.** Outcomes 1 and 3 mean "hauls equal, decided by the coin", so each player learns the other's exact haul (equal to their own). | Already listed under "Corrected claims" and in the limits below. The docs say the dare publishes who won **or a tie**. | Fold the coin into the comparison under FHE so only a winner is decrypted. |
 | E-8 | Info (design and docs) | **The "sure jackpot" is not sure.** An elf's bell can re-plant Krampus onto the gift that held your jackpot (`_replant`). The test name already says so ("…unless an elf ambushed that gift"). | The recap's ambush bits show when it happened. The docs now say "a jackpot is hidden among your 4 gifts (an elf's bell can still drop Krampus on top of it)". | None needed; it is part of the game. Only the wording was wrong. |
 
-The same review also flagged two tooling items the main session is fixing outside the contract: `scripts/verify.ts`
-named the house as the author of a v7 challenger's layout (it was the rival), and the gas-cap tests assert on mock gas,
-which is 2.4–4.2× below Sepolia (Sepolia receipts are in the README).
+The same review flagged three tooling and test items outside the contract, now fixed: `scripts/verify.ts` named the
+house as the author of a v7 challenger's layout (it now names who sealed the places, replays older deployments with the
+chase rule off, and recomputes a settled dare's outcome from both revealed hauls); the gas-cap tests asserted on mock
+gas, which is 2.4–4.2× below Sepolia (the test now says so and requires 3× headroom on a round; the Sepolia receipts
+are in the README); and a loop in the symmetric-dare test asserted nothing (it now checks the published outcome against
+both hauls).
 
 **What the reviewer tried and could not break (refuted):**
 - **Front-running an accept.** A `cancelDuel` and an `acceptDuel` in the same block: exactly one lands. If the cancel
@@ -196,7 +202,7 @@ Reasoning-only checks (the mock can't show these):
 - **A no-show accept costs the challenger a paid slot (E-1).** See above; the loss is one daily paid slot, not funds.
 - **The first sack to open shows its winner seat (E-2).** The other player can see it before playing; worth at most 0.25 points of win rate in simulation, and walking away earns nothing.
 - **The jackpot can be ambushed (E-8).** An elf's bell can drop Krampus on top of your jackpot gift; the recap shows it.
-- **A sealed dare waits.** The challenger can't play until someone accepts. If nobody does, the challenger cancels (`cancelDuel`) and plays the sack solo, paid as usual. The lobby keeper keeps open dares available so a visitor never waits for a stranger.
+- **A sealed dare waits.** The challenger can't play until someone accepts. If nobody does, the challenger cancels (`cancelDuel`) and plays the sack solo, paid as usual. A keeper script keeps up to three dares open, so a visitor usually does not have to wait for a stranger.
 - **One reveal narrows down the other player.** After a dare, either player's `revealSack` publishes the elf gifts and thresholds both games share. With the other player's public crowned seat and the outcome, an observer can narrow down that player's moves and haul. The other player's own hiding places stay sealed unless they reveal too.
 - **A tie is visible.** Outcomes 1 and 3 say the hauls were equal before the coin chose a winner (see "Corrected claim").
 - **Proof reuse.** A proven ciphertext can be sent again in a later round of the same game. Only the guest's own privacy is affected (equal handles in calldata say "same move"), and the web client never does it.
