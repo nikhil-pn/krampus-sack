@@ -1,0 +1,22 @@
+  40.0s  challenger 0xba4B23c92db182179512aBE0d520a713008E976D newGame #1 tx 0x29e744d45b1ed14bf3baf29d8ef0b8706ab183e4716e564065b653c96def4c8e gas 8621259
+  61.0s  challenger offerDuel(#1) tx 0xe44540fbda6206139ae0f8fcd3d085688e358ec35b3c5862b6e08186e0dd64e8 gas 131752
+  75.9s  rival 0x18f912868B3D55FF0F832B6a8fe8f02862095687 acceptDuel(#1) -> game #2 tx 0x9e20d69793057686bb3bc13974c455becffb30d88c41a1173fa40863e36c3ea6 gas 6451938
+  76.2s  same sealed sack: all 16 draw handles identical
+ 121.4s  challenger round 1 (reach, bell plan elf 1) tx 0xce7d8f1a4c6ea0888d6a4d505fbe0c36583b1b610a0873d14742ba0fd13d91d1 gas 9438769: private view "jackpot", haul 15
+ 180.8s  rival round 1 (reach, bell plan elf 1) tx 0x775105e10283c27cb4169b0aeb5b7f733e173e546357f07d550c0092b175c76f gas 9438781: private view "jackpot", haul 15
+ 231.7s  challenger round 2 (reach, bell plan elf 2) tx 0x8bbe0051de02642b4e7a53f9dfa5d4b5a77d3972d3c9e5fbcb6c06291d71d60b gas 9360845: private view "coal", haul 15
+ 279.5s  rival round 2 (reach, bell plan elf 2) tx 0x753b809de146076f2ad96687c7f7a781530cc670a260f4353fec97228fe8fcf4 gas 9360833: private view "coal", haul 15
+ 328.6s  challenger round 3 (stay) tx 0x6fede45fb61a94aa53b277086bba9e28ad6360ba6e5bfa301019288f546a040c gas 9360837: private view "stayed by the fire", haul 16
+ 404.3s  rival round 3 (stay) tx 0x332fce909bf031167f620538f7e11087a6cd87e0de9f27c087aca5a62eee73cd gas 9360857: private view "stayed by the fire", haul 16
+ 445.6s  challenger round 4 (stay) tx 0x4ad071a389d2601677edcc92b476693eaa1878c191f8ce10f3e34bbc8a82f00e gas 8279537: private view "stayed by the fire", haul 17
+ 499.7s  rival round 4 (stay) tx 0xcfd79e3cec48d6441f3195308d6264d7d15c63bfaced9b819d50c60b6d559b47 gas 8279509: private view "stayed by the fire", haul 17
+ 500.2s  rival tries to user-decrypt the challenger's haul: denied by the ACL
+ 544.9s  challenger openSack #1 tx 0x0df2c4b5c1b7f5e2541d8c40ed4a92726595f511824448d4907fbc2f32f7451c gas 1908403
+ 566.6s  challenger crown #1: seat 0 (beat the elves) tx 0x6954fb101419c8a624bcf386e5c7e04f49075ab4e08f7b9c646b068ca864dac3
+ 579.8s  rival openSack #2 tx 0xbbf9147afd2a601e207f59e3468108ffc83aaac5dd766c99da2bef546d1ffca4 gas 1147537
+ 591.5s  rival crown #2: seat 0 (beat the elves) tx 0xbfe2f5522790b0934fb131cd3e5e30ecbe033f21c500b626b551d628873cdd5f
+ 591.6s  duel state after both opens: judged, result handle 0xe2950d2c3b8b2eeaf957f8620b96b0d996157e6e38ff0000000000aa36a70200
+ 614.5s  settleDuel (checkSignatures): tie: Krampus's coin to the challenger tx 0xda99c67683b91ffc2e2ac9e1ded763cd34afd9d8f4080687265deab9250270f4 gas 1613993
+ 628.6s  private hauls (each decrypted by its own player only): challenger 17, rival 17 -> expected tie: Krampus's coin to the challenger
+ 628.6s  cUSDT received this duel incl. game payouts: challenger 66, rival 0
+  (reveals: the script's first public decrypt right after revealSack #1 hit a lagging RPC node; game #1 was confirmed public a minute later and game #2 was revealed with scripts/reveal.ts. Both replays are in scripts/verify.ts output, see docs/PROOF.md.)
