@@ -364,3 +364,57 @@ table.t tbody tr:last-child td { border-bottom: 0; }
 .pick:disabled { opacity: 0.5; cursor: default; }
 .phone-only { display: none; }
 
+/* ------------------------------------------------------------------ smaller screens */
+@media (max-width: 960px) {
+  .grid { grid-template-columns: 1fr; }
+  .phone-only { display: block; }
+  .dare-inline { border: 1px dashed var(--line-strong); border-radius: 18px; padding: 12px 14px; }
+}
+@media (max-width: 860px) {
+  .cols, .cols.two { grid-template-columns: 1fr; }
+  .nav.left { display: none; }
+  .topbar { grid-template-columns: auto 1fr; padding-left: 20px; }
+  .brand { justify-self: start; padding-left: 0; }
+}
+@media (max-width: 700px) {
+  .controls { grid-template-columns: 1fr; }
+  .duelboard { grid-template-columns: 1fr; }
+  .duelboard .vs { text-align: center; }
+}
+@media (max-width: 640px) {
+  :root { --header-h: 78px; }
+  body { font-size: 15px; }
+  .wrap { padding: 0 14px; }
+  .topbar-shell { padding: 10px 14px; }
+  .brand { font-size: 12.5px; letter-spacing: 0.24em; }
+  .nav a { padding: 0 13px; font-size: 13px; }
+  .nav a.code { display: none; }
+  .card, .grid > .card { padding: 16px; border-radius: 20px; }
+  .card .card { padding: 14px; }
+  .section { margin: 48px 0; }
+  .hero { padding-left: 16px; padding-right: 16px; }
+  .hero h1 { line-height: 1; }
+  .sack { grid-template-columns: 30px repeat(4, 1fr); gap: 6px; }
+  .sack .hdr { font-size: 10px; letter-spacing: 0.1em; }
+  .sack .rlabel { font-size: 0; }
+  .sack .rlabel::after { content: "R" counter(round); counter-increment: round; font-size: 11.5px; font-weight: 600; }
+  .sack { counter-reset: round; }
+  .slot { height: 64px; border-radius: 14px; }
+  .slot > svg { width: 36px; height: 36px; }
+  .slot.mine > svg { width: 40px; height: 40px; }
+  .slot .seal { right: 0; left: 0; justify-content: center; bottom: 3px; font-size: 9.5px; }
+  .seats { grid-template-columns: repeat(2, 1fr); }
+  .big-num { font-size: 48px; }
+  .legend span { padding: 6px 12px 6px 8px; font-size: 13px; }
+  .dares li { padding: 12px; }
+  .dares li .btn { width: 100%; }
+  .linkbox { flex-basis: 100%; }
+  .notice { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .snow span { animation: none; top: var(--rest, 20vh); }
+  .twinkle, .sleigh, .sack > .slot.now:nth-child(5n + 2) > svg, .pop, .shake { animation: none; }
+  .btn, .choice, .pill, .pick, .iconbtn { transition: none; }
+}
