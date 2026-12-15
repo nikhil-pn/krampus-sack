@@ -8,38 +8,36 @@
 
 A push-your-luck holiday gift game in which the sack, the elves' choices and every haul stay encrypted on-chain.<br />
 Your four gifts always hide one sure Krampus and one sure jackpot, and nobody can see which is which.<br />
-Play the three FHE elves alone, or dare a friend: you seal where their Krampus and jackpot hide in their copy of your sack.<br />
-Only the winner is ever revealed. Prizes are confidential cUSDT (ERC-7984).
+Play the three FHE elves alone, or dare a friend: you each hide Krampus and the jackpot in the other's sack, sealed.<br />
+Only the winner is ever revealed. Prizes are confidential cUSDT (ERC-7984). Built on the Zama Protocol (FHEVM).
 
-**[Play it (no wallet needed)](https://krampus-sack.vercel.app)** · [Verify a game](https://krampus-sack.vercel.app/verify/1) · [A settled dare](https://krampus-sack.vercel.app/duel/1) · [For judges](JUDGE.md) · [On-chain proof](docs/PROOF.md) · [Verify it yourself](docs/VERIFY.md) · [Security](docs/SECURITY.md)
+**[Play it (no wallet needed)](https://krampus.exprmnts.fun)** <!-- TODO(main): add " · **[Watch the video](<link>)**" here --> · [For judges](JUDGE.md) · [On-chain proof](docs/PROOF.md) · [Security and 44 attack tests](docs/SECURITY.md) · [Verify it yourself](docs/VERIFY.md) · [How AI built it](AI_USAGE.md)
 
 [![CI](https://github.com/nikhil-pn/krampus-sack/actions/workflows/ci.yml/badge.svg)](https://github.com/nikhil-pn/krampus-sack/actions/workflows/ci.yml)
-[![Sepolia](https://img.shields.io/badge/Sepolia-v6_live-6b4fa0)](https://sepolia.etherscan.io/address/0xA991EB979262100FE12F1D9f29A101c78212eA7b)
-[![Sourcify](https://img.shields.io/badge/source-verified_on_Sourcify-2ea44f)](https://repo.sourcify.dev/11155111/0xA991EB979262100FE12F1D9f29A101c78212eA7b)
-[![Tests](https://img.shields.io/badge/tests-56_passing-2ea44f)](contracts/test/)
+[![Sepolia](https://img.shields.io/badge/Sepolia-v7_live-6b4fa0)](https://sepolia.etherscan.io/address/0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F)
+[![Sourcify](https://img.shields.io/badge/source-verified_on_Sourcify-2ea44f)](https://repo.sourcify.dev/11155111/0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F)
+[![Tests](https://img.shields.io/badge/tests-60_passing-2ea44f)](contracts/test/)
+[![Attacks](https://img.shields.io/badge/attack_tests-44_·_all_refused-2ea44f)](docs/SECURITY.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 </div>
 
 > [!IMPORTANT]
-> **For judges: one minute.** The six criteria, one line each with evidence: [JUDGE.md](JUDGE.md).
->
-> - **Live on Sepolia:** contract v6 [`0xA991EB979262100FE12F1D9f29A101c78212eA7b`](https://sepolia.etherscan.io/address/0xA991EB979262100FE12F1D9f29A101c78212eA7b), source verified on [Sourcify](https://repo.sourcify.dev/11155111/0xA991EB979262100FE12F1D9f29A101c78212eA7b) and [Blockscout](https://eth-sepolia.blockscout.com/address/0xA991EB979262100FE12F1D9f29A101c78212eA7b?tab=contract). Site: https://krampus-sack.vercel.app (a burner wallet and test gas are set up for you).
-> - **Hidden hiding places.** Every sack puts one sure Krampus and one sure jackpot among your four gifts. The house picks the places inside FHE and rewrites all four gifts with `FHE.select`, so storage never shows which is which. Reach in all four rounds and you will meet Krampus; your bell and when you stay decide what he costs you.
-> - **One transaction per round** resolves you and all three elves inside FHE. The elves read the encrypted hauls and aim Krampus at whoever leads, which can be you, and you can't see it coming.
-> - **Sealed dares.** You choose, encrypted, which of a friend's four gifts is Krampus and which is the jackpot. They play your sack against the same elves and learn your choice only when their own sack is open. The two hauls are compared with `FHE.gt`/`FHE.lt` and only the outcome is published, with a KMS proof checked on-chain. Equal hauls go to Krampus's encrypted coin (`FHE.randEbool`). The outcome then says "tie", so each player learns that the other's haul equalled their own.
-> - **A private recap** at `openSack`: only you can decrypt where Krampus and the jackpot were, your place at the table, and most rounds in which an elf's bell ambushed you (see I-1 in SECURITY.md). The chain still shows only the winning seat.
-> - **Every game is recorded:** 12 games and 2 settled dares (one played from a browser) as of block 12340005 on this contract so far, each transaction linked in [PROOF.md](docs/PROOF.md). Any revealed game replays with **no wallet and no key**, hiding places included: `GAME=1 npx hardhat run scripts/verify.ts --network sepolia`. The verify page also tells the story of the night.
-> - **Attacked, then fixed:** 56 tests in CI, including a 15-test [attack suite](docs/SECURITY.md). An independent review of v5 confirmed four weaknesses in the duel and the daily cap. v6 fixes all four, and [`Fixes.ts`](contracts/test/Fixes.ts) re-runs each exploit against v6.
-> - **We left dares for you:** the lobby lists sacks our team sealed as dares. Accept one and play against a real player's hiding places, no second browser needed.
->
-> **Demo video:** link added at submission · **X post:** link added at submission
+> **In one minute** ([JUDGE.md](JUDGE.md) has each judging criterion with its evidence):
+> - **Live on Sepolia, contract v7** [`0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F`](https://sepolia.etherscan.io/address/0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F), source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F) and [Blockscout](https://eth-sepolia.blockscout.com/address/0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F?tab=contract). Site: https://krampus.exprmnts.fun (a burner wallet and test gas are set up for you, no popups).
+> - **Symmetric sealed dares.** You seal where Krampus and the jackpot hide in your friend's sack; they seal where they hide in yours when they accept. You both play the same 12 elf gifts against the same three elves, each against the layout the other chose. The chain compares the two hidden hauls under FHE and publishes one thing, who won, with a KMS proof checked on-chain.
+> - **Hidden hiding places in every sack.** The house picks the places of your sure Krampus and sure jackpot inside FHE and rewrites all four of your gifts with `FHE.select`, so storage never shows which is which. Your bell and the moment you stay are real decisions.
+> - **One transaction per round** resolves you and all three elves inside FHE. The elves read the encrypted hauls, aim Krampus at whoever leads, and keep reaching while they are behind. If you are quietly ahead, you are the target and can't see it.
+> - **Attacked three times, fixed each time.** 60 tests in CI, 44 of them attacks or guards that must be refused. Independent AI reviews of v5 and v6 confirmed eight weaknesses in all; v6 and v7 fix seven of them, each re-run as a test in [`Fixes.ts`](contracts/test/Fixes.ts). The one still open (one person playing both seats of a dare) is documented with its limit ([SECURITY.md](docs/SECURITY.md)).
+> - **Every game is recorded and replayable.** [PROOF.md](docs/PROOF.md) is generated from the contract's events, with every transaction linked. Any revealed game replays with **no wallet and no key**, hiding places included: `GAME=<id> npx hardhat run scripts/verify.ts --network sepolia`. The verify page also tells the story of the night.
+> - **A dare is always waiting.** A lobby keeper (a script, not a person) keeps three dares open, so a judge alone can accept one and play a real head-to-head.
+<!-- TODO(main): add "> **Demo video:** <link> · **X post:** <link>" as the last line of this box -->
 
 > **This project is not audited, endorsed or operated by Zama. Use at your own risk.** It is a hackathon entry on testnet only; prizes are test tokens with no value.
 
 <p align="center">
 <img src="docs/images/bell-rang.jpg" width="49%" alt="A round reveal only the player can see: Krampus! Your bell rang. The elves' hauls stay hidden" />
-<img src="docs/images/recap-v6.jpg" width="49%" alt="After openSack: the crown, a 9 cUSDT confidential payout, and a recap only the player can decrypt: where Krampus and the jackpot were hidden, and the player's place at the table" />
+<img src="docs/images/recap-v6.jpg" width="49%" alt="After openSack: the crown, a confidential payout, and a recap only the player can decrypt: where Krampus and the jackpot were hidden, and the player's place at the table" />
 </p>
 
 <p align="center">
@@ -48,10 +46,12 @@ Only the winner is ever revealed. Prizes are confidential cUSDT (ERC-7984).
 <a href="#how-it-works">How it works</a> ·
 <a href="#why-it-has-to-be-encrypted">Why encrypted</a> ·
 <a href="#fairness-and-how-to-check-it">Fairness</a> ·
-<a href="#live-on-sepolia">Live</a> ·
+<a href="#live-on-sepolia">Live on Sepolia</a> ·
 <a href="#security-we-attacked-it">Security</a> ·
 <a href="#how-it-fits-the-judging-criteria">Judging criteria</a> ·
-<a href="#repository">Repository</a>
+<a href="#run-it">Run it</a> ·
+<a href="#repository">Repository</a> ·
+<a href="#limits">Limits</a>
 </p>
 
 ## Krampus Sack in 30 seconds
@@ -59,58 +59,66 @@ Only the winner is ever revealed. Prizes are confidential cUSDT (ERC-7984).
 - **A sack nobody can peek into.** 16 wrapped gifts, each an on-chain `FHE.randEuint8(16)` draw against published odds. Krampus is in there, and every round there is more of him (2/16 → 5/16).
 - **Your four gifts hide a sure Krampus and a sure jackpot.** You draw one gift a round. One of your four is Krampus, another is the jackpot (+15), and the other two are ordinary draws. Nobody, you included, can see which is which. Reach in every round and you will meet him.
 - **Four rounds, two hidden choices a round.** Reach, or stay by the fire (bank your haul, +1 a round). And a bell plan: pull Krampus while you hold your one bell and he is slipped into the path of the elf you name. Nobody can tell whether a bell rang, or where he went.
-- **Three elves that decide inside FHE.** Each has a hidden stop threshold, and they gang up on the leader, computed on encrypted hauls. If you are quietly ahead, you are the target.
+- **Three elves that decide inside FHE.** Each has a hidden stop threshold, keeps reaching while it is behind, and they gang up on the leader, computed on encrypted hauls.
 - **Only the winner is revealed.** An encrypted argmax picks the biggest haul; only the winning seat is made public and crowned with a KMS proof. Your haul is paid as confidential cUSDT, tripled if you win. Then only you can decrypt a recap: where Krampus and the jackpot were, your place, and when an elf ambushed you.
-- **Dare a friend.** Seal which of their four gifts is Krampus and which is the jackpot. They play your sack with the same elves and elf gifts, and learn your choice only when their sack is open. The chain compares the two hidden hauls and publishes one thing: who won (+30 cUSDT).
+- **Dare a friend.** You each hide Krampus and the jackpot in the other's sack, sealed. You play the same sack against the same elves, each against the layout the other chose, at the same time. The chain compares the two hidden hauls and publishes one thing: who won (+30 cUSDT).
 - **Prove it was fair.** After a game, publish its full history and replay it in the browser or a terminal. Every draw, every elf move, every haul and both hiding places must match the chain, and the verify page tells the story of the night.
 
 ## Try it
 
 ### 1. Solo: you against three FHE elves (about 3 minutes)
 
-1. Open https://krampus-sack.vercel.app and wait for "Your 20 moves are sealed and ready." (about 30 s, once). Click **Fill a new sack**.
+1. Open https://krampus.exprmnts.fun and wait for "Your 20 moves are sealed and ready." (about 30 s, once). Click **Fill a new sack**.
 2. Play 4 rounds: **Reach** or **Stay**, and pick an elf for your bell. The elf whisper tells you which elf leads; where you aim is your call. Each round is one transaction plus a private decrypt that only your key can do.
 3. **Open the sack.** The winner is crowned on-chain with a KMS proof, your cUSDT stocking is decrypted for you only, and your private recap says where Krampus and the jackpot were hiding.
 4. **Reveal and verify this sack.** The verify page decrypts the whole history, replays it ("Fair: replay matches the chain"), checks the hiding places against the original draws and tells the story of the night: who rang a bell, where Krampus went and what he did there.
 
-### 2. Dare a friend (two browsers)
+### 2. Dare a friend (two browsers, or a phone)
 
-1. Fill a sack. **Before you play round 1**, pick in the side panel which of your friend's four gifts hides Krampus and which hides the jackpot, then click **Seal the dare and copy link**. Your two choices are encrypted in the browser (one input proof) and sent with `offerDuel`. The link is `/?duel=<your game id>`. Dares are opt-in, and the contract refuses one after round 1 (`TooLate`), so nobody can offer only the sacks that went well.
-2. Your friend clicks **Accept the duel** and plays your sack: the same three elves, the same 12 elf gifts and your other draws, with Krampus and the jackpot where you hid them.
-3. When both sacks are open, the contract has already compared the two hauls under FHE. Either browser fetches the KMS proof and settles the dare; the verdict comes first on both result screens and shows on `/duel/<id>`.
-4. Both sacks stay sealed (reveal is locked) until the dare is settled. If one side walks away, anyone can void the dare one hour after the accept (`voidDuel`). If exactly one sack was opened, that side wins the prize by forfeit.
+1. Fill a sack. **Before round 1**, pick where Krampus and the jackpot hide in your friend's sack and click **Seal the dare and copy link**. Your two choices are encrypted in the browser (one input proof) and sent with `offerDuel`. The contract refuses a dare after round 1 (`TooLate`), so nobody can offer only the sacks that went well.
+2. **Your sack now waits.** The contract refuses your round 1 (`WaitingForRival`) until someone accepts, because your friend is about to choose where your Krampus and jackpot hide. Changed your mind? **Cancel the dare and play alone** (`cancelDuel`) makes it a normal paid solo game.
+3. Your friend opens the link (`/?duel=<your game id>`), picks where Krampus and the jackpot hide in **your** sack and clicks **Seal and accept the dare** (`acceptDuel(id, trap, treat, proof)`). At that moment your four gifts are rewritten under FHE from their draws with your friend's layout.
+4. You both play at the same time: the same 12 elf gifts, the same other draws and the same three elves, each against the layout the other chose. Neither of you can decrypt the other's haul or layout.
+5. When both sacks are open, the contract has already compared the two hauls under FHE. Either browser fetches the KMS proof and settles the dare; the verdict comes first on both result screens and shows on `/duel/<id>`. Each recap says where the **other** player hid your Krampus and jackpot.
+6. Both sacks stay sealed (reveal is locked) until the dare is settled. If one side walks away, anyone can void the dare 6 hours after the accept (`voidDuel`). If exactly one sack was opened and the other side had started playing, the side that opened wins by forfeit; if the other side never played a round, the dare is simply called off.
 
-**No friend at hand?** The lobby lists **open dares**: sacks our team sealed. Accept one and play against a real player's hiding places.
+**No friend at hand?** The lobby lists **open dares**. A lobby keeper ([`scripts/keeper.ts`](contracts/scripts/keeper.ts), running on our machine from wallet [`0x4A1F8d7c1D94667A57c78358aA517484f22C48e1`](https://sepolia.etherscan.io/address/0x4A1F8d7c1D94667A57c78358aA517484f22C48e1)) keeps three dares open with random sealed layouts. Accept one and you seal where its Krampus and jackpot hide; it then plays its side against your layout with a simple policy: reach until it has found its jackpot and met its Krampus, and aim the bell at the leading elf. It is a script, not a person, and it sees only what any player sees (its own decrypted events, haul and whisper).
 
 ### 3. Verify any revealed game from a terminal (no wallet, no key)
 
 ```bash
 git clone https://github.com/nikhil-pn/krampus-sack && cd krampus-sack/contracts && npm ci
-GAME=1 npx hardhat run scripts/verify.ts --network sepolia
+GAME=<id> npx hardhat run scripts/verify.ts --network sepolia
 # → slot-by-slot table, the elves' thresholds, hauls (contract vs replay), who chose the hiding places
 #   and whether the draws match them, then
 #   "verdict: FAIR: every draw, elf move, bell plan and haul matches the published rules"
 ```
 
-It public-decrypts the history through the Zama relayer with your own RPC (set `SEPOLIA_RPC_URL`). It runs the same rules file the tests use (`contracts/shared/replay.ts`), including `checkLayout` for the hiding places. More ways to check in [docs/VERIFY.md](docs/VERIFY.md).
+It public-decrypts the history through the Zama relayer with your own RPC (set `SEPOLIA_RPC_URL`). It runs the same rules file the tests use ([`contracts/shared/replay.ts`](contracts/shared/replay.ts)), including `checkLayout` for the hiding places. Revealed games are marked in [PROOF.md](docs/PROOF.md). More ways to check in [docs/VERIFY.md](docs/VERIFY.md).
 
 ## How it works
 
 ```
-fill            newGame()                 16 × FHE.randEuint8(16), 3 elf thresholds FHE.randEuint8(8)+6,    ~10.6M gas
-                                          house hiding places, all 4 guest gifts rewritten with FHE.select
-dare (opt-in)   offerDuel(id, trap, treat, proof)   2 encrypted hiding places for the rival, before round 1  ~1.2M gas
-accept          acceptDuel(id)            reuse the 12 elf-gift handles, thresholds and base draws;          ~7.9M gas
-                                          write the rival's 4 gifts with the sealed hiding places
-round × 4       playRound(id, reach, plan, proof)   guest + 3 elves, leader argmax, elf whisper             ~9.4M gas
-open            openSack(id)              encrypted argmax → winner public-decryptable; confidential payout; ~2.0–2.5M gas
-                                          private recap (hiding places, rank, ambushes) for the guest
-crown           crown(id, seat, kmsProof)            FHE.checkSignatures, once per game                    ~0.37M gas
-dare result     (2nd openSack judges it)  FHE.gt / FHE.lt of the two hauls, a tie → FHE.randEbool coin
-                settleDuel(id, outcome, kmsProof)    FHE.checkSignatures, 30 cUSDT to the winner           ~1.5M gas
-                voidDuel(id)              anyone, 1 h after the accept; forfeit prize if exactly one side opened
-reveal (opt-in) revealSack(id)            full history, thresholds, hauls and hiding places public-decryptable ~5.3–6.9M gas
+fill            newGame()                           16 × FHE.randEuint8(16), 3 elf thresholds FHE.randEuint8(8)+6,  mock 2.56M
+                                                    house hiding places, all 4 guest gifts rewritten with FHE.select
+dare (opt-in)   offerDuel(id, trap, treat, proof)   seal where Krampus and the jackpot hide in the rival's sack,
+                                                    before round 1; your own sack now waits (WaitingForRival)
+cancel          cancelDuel(id)                      withdraw an unaccepted dare: the sack plays as a normal solo game
+accept          acceptDuel(id, trap, treat, proof)  seal the challenger's layout: their 4 gifts rewritten from     mock 2.42M
+                                                    their draws; a new game reusing the 12 elf-gift handles, the
+                                                    thresholds and the base draws, with the challenger's sealed layout
+round × 4       playRound(id, reach, plan, proof)   guest + 3 elves, leader argmax, elf whisper, ambush bits       mock ~4.2M
+open            openSack(id)                        encrypted argmax → winner public-decryptable; confidential      mock 0.93M
+                                                    payout; private recap (hiding places, rank, ambushes)
+crown           crown(id, seat, kmsProof)           FHE.checkSignatures, once per game
+dare result     (2nd openSack judges it)            FHE.gt / FHE.lt of the two hauls, a tie → FHE.randEbool coin
+                settleDuel(id, outcome, kmsProof)   FHE.checkSignatures, 30 cUSDT to the winner (5 prizes a day per address)
+                voidDuel(id)                        anyone, 6 h after the accept; a forfeit only if the other side started
+reveal (opt-in) revealSack(id)                      full history, thresholds, hauls and hiding places public-decryptable
 ```
+
+Gas figures are from the FHEVM mock. Sepolia receipts run 2.4–4.2× higher (on v7, `newGame` used 10.58M gas), and every
+function stays under the EIP-7825 per-transaction cap of 16,777,216 on Sepolia.
 
 **Rules.** Gifts: coal 0, small +2, big +5, jackpot +15. A slot is Krampus when its draw `r < 2 + round`; otherwise
 coal up to 5, small 6–10, big 11–14, jackpot 15. Pull Krampus without a bell and he takes your whole haul. Staying is
@@ -122,35 +130,45 @@ the 12 ordered (trap, treat) pairs. 256 is not a multiple of 12, so four pairs c
 eight with 21/256 (8.2%), against 8.3% for a uniform pick. Then all four of your slots are rewritten with `FHE.select`:
 the trap's gift becomes 0 (Krampus in every round), the treat's becomes 15 (the jackpot), and the other two keep their
 ordinary draws. Storage shows four fresh ciphertexts and nothing about which is which. If you reach in all four rounds,
-you always meet Krampus at least once. The jackpot is sure too, unless an elf's bell drops Krampus on it first.
+you always meet Krampus at least once. The jackpot is sure too, unless an elf's bell drops Krampus on it first. In a
+dare, the layout is the one your rival sealed instead of the house's.
 
 **The elves.** After your draw each round, the contract takes an encrypted argmax of all four hauls. Each elf reaches
-while its haul is below its hidden threshold (6–13) and aims its bell at the leader's next slot: `d = (leader + 4 − seat) mod 4`,
-and the leader itself throws Krampus out (plan 4). Ties go to the later seat, so you are the target only when strictly
-ahead of every elf. The elves read hauls, not stays: your stay is encrypted even from their logic, so an elf may waste
-its bell on someone who has already left the table. That is the reward for staying.
+while its haul is below its hidden threshold (6–13) **or below the top haul** (new in v7), and aims its bell at the
+leader's next slot: `d = (leader + 4 − seat) mod 4`; the leader itself throws Krampus out (plan 4). Ties go to the later
+seat, so you are the target only when strictly ahead of every elf. In a 100,000-game clear-text simulation the v7 rule
+cut a careful guest's win rate against the elves from about 69% to about 57%. The elves read hauls, not stays: your stay
+is encrypted even from their logic, so an elf may waste its bell on someone who has already left the table. That is the
+reward for staying.
 
 **Payouts.** Your haul is paid at `openSack` as a confidential ERC-7984 transfer: ×3 if you won, ×1 if you didn't,
-selected under FHE from the encrypted winner (two scalar multiplications and one `FHE.select`). The amount stays private
-because your haul does (revealing the sack publishes it). Each address has 10 paid sacks a day, and a sack takes its paid
-slot **when it is filled**, not when it is opened (`gameFlags(id)` shows it). A duelled sack pays only through the dare
-prize, on both sides; a challenger who opens before anyone accepts is paid as usual.
+selected under FHE from the encrypted winner (two scalar multiplications and one `FHE.select`). The multiplier becomes
+public once the winning seat is crowned; the amount stays private because your haul does (revealing the sack publishes
+it). Each address has 10 paid sacks a day, and a sack takes its paid slot **when it is filled**, not when it is opened
+(`gameFlags(id)` shows it). A duelled sack pays only through the dare prize, on both sides. A sealed sack can't be played
+until it is accepted or cancelled, and a cancelled dare is a normal paid solo game.
 
-**Dares.** `offerDuel(id, trap, treat, proof)` stores two encrypted positions. Both are reduced with `& 3`, and if they
-name the same gift the jackpot moves one gift on (`(trap + 1) & 3`). The guest can seal a dare only before round 1, once.
-`acceptDuel(id)` creates a game that reuses game `id`'s 12 elf-gift handles and elf thresholds, plus its four base guest
-draws, placed with the sealed layout. One rival per sack; a rival's game can't be duelled again; a revealed sack can't be
-duelled. The second `openSack` of the pair computes
+**Dares.** `offerDuel(id, trap, treat, proof)` stores two encrypted positions for the rival's sack. Both are reduced with
+`& 3`, and if they name the same gift the jackpot moves one gift on (`(trap + 1) & 3`). The guest can seal a dare only
+before round 1, once; `playRound` then reverts `WaitingForRival` until someone accepts. `acceptDuel(id, trap, treat, proof)`
+normalises the rival's two positions the same way, lets the rival read what they sealed, and rewrites the challenger's
+four gifts from their base draws with that layout (the challenger is still at round 0, so nothing they saw depends on
+it). It then creates the rival's game, which reuses game `id`'s 12 elf-gift handles, elf thresholds and four base guest
+draws, placed with the challenger's sealed layout. One rival per sack; a rival's game can't be duelled again; a revealed
+or cancelled dare can't be taken. The second `openSack` of the pair computes
 `select(gt(a,b), 0, select(lt(a,b), 2, select(randEbool(), 1, 3)))` and makes only that publicly decryptable.
-`settleDuel` checks the KMS proof and pays the winner 30 cUSDT. Outcomes 1 and 3 both mean a tie decided by Krampus's
+`settleDuel` checks the KMS proof and pays the winner 30 cUSDT, at most 5 times per address per day
+(`DUEL_PRIZES_PER_DAY`; later wins still count in `duelWins`). Outcomes 1 and 3 both mean a tie decided by Krampus's
 coin, so a tie is visible: each player learns that the other's haul equalled their own, and spectators learn that the
-two were equal, but not the number. `voidDuel` (anyone, one hour after the accept) closes an unfinished dare: if exactly
-one side had opened, that side wins by forfeit (`DuelForfeited`); if neither had, nobody is paid.
+two were equal, but not the number. `voidDuel` (anyone, 6 hours after the accept) closes an unfinished dare: if exactly
+one side had opened and the other had started playing, the side that opened wins by forfeit (`DuelForfeited`); if the
+other side never played a round, or neither side opened, nobody is paid.
 
 **Private recap.** At `openSack` the contract shares four values with the guest's key only (`recapHandles(id)`):
 where Krampus was (trap), where the jackpot was (treat), their rank (1 + elves strictly ahead), and an ambush bitmask
-(bit `r` set when an elf's bell put Krampus into the guest's round-`r` gift; the check is `origin != slot`, so a re-plant onto a gift that already held Krampus is not flagged). A challenger reads the dare they sealed
-through `dareHandles(id)`.
+(bit `r` set when an elf's bell put Krampus into the guest's round-`r` gift). Since v7 the ambush bit is set by the
+re-plant itself, so the recap and the replay agree exactly. In a dare, trap and treat are the places the other player
+chose; each player can always read the layout they sealed (the challenger through `dareHandles(id)`).
 
 ## Why it has to be encrypted
 
@@ -161,11 +179,11 @@ reading the chain). The elves are FHE code; hiding things from *you* is the poin
 |---|---|---|
 | the sack | you read storage, see where Krampus is, and only reach when it is safe | 16 `euint8` ciphertexts from `FHE.randEuint8`; the contract computes on them blind |
 | where your sure Krampus and jackpot hide | you stay by the fire before the Krampus gift and reach for the jackpot gift; the bell and the timing of "stay" stop being decisions | the house layout is drawn inside FHE, and all four of your gifts are rewritten with `FHE.select`, so even the write pattern says nothing; you can read the places only after `openSack` |
-| the hiding places a friend sealed for you | you sit out their Krampus and wait for their jackpot, and the dare is solved | two `euint8` inputs with a proof; the challenger can read them, you only after your own `openSack` |
-| the elves' hauls and stop thresholds | you would know exactly when the elves stop, who leads, and when you are the target, so staying becomes arithmetic | hauls are `euint8`; `FHE.lt(haul, threshold)` per elf; the leader is an encrypted argmax; you get only a private "which elf leads" whisper |
+| the layout your dare rival sealed for you | you sit out their Krampus and wait for their jackpot, and the dare is solved | two `euint8` inputs with a proof; their author can read them, you only after your own `openSack` |
+| the elves' hauls and stop thresholds | you would know exactly when the elves stop, who leads, and when you are the target, so staying becomes arithmetic | hauls are `euint8`; `FHE.lt(haul, threshold)` and `FHE.lt(haul, best)` per elf; the leader is an encrypted argmax; you get only a private "which elf leads" whisper |
 | where a re-planted Krampus went | the targeted seat simply stays and dodges him | an **oblivious write**: every candidate slot is rewritten with `FHE.select`, only the chosen one becomes Krampus |
 | your rival's haul in a dare | the second player knows exactly what to beat and when it is safe to stop | each haul is readable only by its own player; the comparison happens under FHE and only the outcome is decrypted |
-| the elf gifts both dare games share | the rival would know every elf gift and threshold in advance | the rival's game reuses the challenger's handles, which stay contract-only; both reveals are locked until the dare is settled or voided |
+| the elf gifts both dare games share | either player would know every elf gift and threshold in advance | the shared handles stay contract-only; both reveals are locked until the dare is settled or voided |
 | your stays and your payout | spectators read your strategy and your winnings | reach/stay is an encrypted input (every seat *looks* like it reached, at identical gas); the payout is an ERC-7984 transfer |
 
 What becomes public: the winning seat of each game, and in a dare the outcome (who won, or a tie decided by the coin).
@@ -177,105 +195,112 @@ A losing seat's haul is never decrypted unless its player reveals the sack.
 |---|---|---|---|
 | sack slots, original draws | ✓ | – | only after the guest's `revealSack` |
 | the guest's four base draws (before the hiding places were written) | ✓ | – | never as such (the revealed gifts show them outside the hiding places) |
-| hiding places: where the guest's Krampus and jackpot are (trap, treat) | ✓ | ✓ after `openSack` | only after `revealSack` |
+| hiding places of the guest's own sack (trap, treat) | ✓ | ✓ after `openSack` | only after `revealSack` |
+| a sealed dare layout | ✓ | its author from the seal on; the player it was sealed for after their own `openSack` | only after that player's `revealSack` |
 | the guest's rank and ambushed rounds | ✓ | ✓ after `openSack` | – (derivable from a revealed history) |
-| a sealed dare (the rival's trap and treat) | ✓ | challenger: from `offerDuel` on; rival: after their own `openSack` | only after the rival's `revealSack` |
 | guest haul, bell, stay flag, own slot events | ✓ | ✓ | only after `revealSack` |
 | elf hauls, thresholds, elf moves | ✓ | – | only after `revealSack` |
 | elf whisper (which elf leads) | ✓ | ✓ | – |
 | winning seat | ✓ | – | ✓ after `openSack` |
 | dare outcome | ✓ | – | ✓ after both sacks are open |
 | the other duellist's haul | ✓ | – | only if that player reveals, after the dare is settled or voided |
-| payout amount | token | ✓ | – |
+| payout amount | token | ✓ | – (the ×3/×1 follows from the public winner; the haul stays private) |
 
 ## Fairness, and how to check it
 
 - **Randomness:** gifts and elf temperaments come from on-chain `FHE.randEuint8` with power-of-two bounds (16 and 8), so there is no modulo bias. The house hiding places are the one exception: one 8-bit draw mod 12, so four placements have 22/256 and eight have 21/256, within 0.3 points of uniform. A dare's tie coin is `FHE.randEbool`. The odds are contract constants and are printed on the site.
 - **Decided before play:** a dare is sealed before round 1 and a sack's paid slot is taken when it is filled, so nobody can choose which sacks to offer or to open after seeing how they went.
+- **A fair dare:** each player faces a layout chosen by the other, over the same elf gifts and elves, so neither seat has the edge by construction. (In v6 only the challenger chose a layout, and a blind review found one layout made a dare about 60/40 for the challenger. v7 fixed that.)
 - **Winner and dare outcome:** both are computed under FHE and made publicly decryptable. Anyone can fetch the KMS proof and call `crown` / `settleDuel`, which verify it with `FHE.checkSignatures`, once.
-- **Full replay (opt-in):** `revealSack` makes every original draw, event, bell plan, the elves' thresholds, the final hauls and the hiding places publicly decryptable. The replay ([`shared/replay.ts`](contracts/shared/replay.ts), used by the tests, the verify page and the CLI verifier) re-derives every elf reach/stay from its threshold, checks every elf bell plan against the aim-at-the-leader rule, checks every event and all four hauls, and requires the replayed winner to equal the crowned one. `checkLayout` checks that the trap's gift was drawn as 0 and the treat's as 15.
+- **Full replay (opt-in):** `revealSack` makes every original draw, event, bell plan, the elves' thresholds, the final hauls and the hiding places publicly decryptable. The replay ([`shared/replay.ts`](contracts/shared/replay.ts), used by the tests, the verify page and the CLI verifier) re-derives every elf reach/stay from its threshold and the top haul, checks every elf bell plan against the aim-at-the-leader rule, checks every event and all four hauls, and requires the replayed winner to equal the crowned one. `checkLayout` checks that the trap's gift was drawn as 0 and the treat's as 15.
 - **No house peeking:** the elves are not an off-chain bot. Their moves, and the house hiding places, are computed inside FHE, so even the deployer cannot see them. There is no owner, admin, pause or withdraw function.
 
 ## Live on Sepolia
 
 | | |
 |---|---|
-| KrampusSack v6 | [`0xA991EB979262100FE12F1D9f29A101c78212eA7b`](https://sepolia.etherscan.io/address/0xA991EB979262100FE12F1D9f29A101c78212eA7b) (block 12339863) · [Sourcify](https://repo.sourcify.dev/11155111/0xA991EB979262100FE12F1D9f29A101c78212eA7b) |
-| Prize token | cUSDTMock (ERC-7984) [`0x4E7B06D78965594eB5EF5414c357ca21E1554491`](https://sepolia.etherscan.io/address/0x4E7B06D78965594eB5EF5414c357ca21E1554491), treasury funded with 1,000,000 test cUSDT |
-| Games / dares | 12 games, 2 settled dares as of block 12340005 so far: every transaction in [docs/PROOF.md](docs/PROOF.md); live counters on the site's [Hall of crowns](https://krampus-sack.vercel.app/#hall) |
-| Showcase | dare [/duel/1](https://krampus-sack.vercel.app/duel/1) · revealed game [/verify/1](https://krampus-sack.vercel.app/verify/1) |
-| Earlier versions | retired; v1–v5 (v5 was `0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052`) and their games are recorded in [`contracts/deployments-public/`](contracts/deployments-public/) |
+| KrampusSack v7 | [`0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F`](https://sepolia.etherscan.io/address/0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F), deployed in [`0x3925d3a4…`](https://sepolia.etherscan.io/tx/0x3925d3a4d11e76dc7793405b0518fe353f19a4eadbe67fde67531d55f30755a9) (block 12340966) |
+| Source | verified on [Sourcify](https://repo.sourcify.dev/11155111/0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F) (a "match": with `bytecodeHash: "none"` an exact match is not possible) and [Blockscout](https://eth-sepolia.blockscout.com/address/0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F?tab=contract); not on Etherscan |
+| Prize token | cUSDTMock (ERC-7984) [`0x4E7B06D78965594eB5EF5414c357ca21E1554491`](https://sepolia.etherscan.io/address/0x4E7B06D78965594eB5EF5414c357ca21E1554491); treasury funded with 1,000,000 test cUSDT in [`0x3b4b03cc…`](https://sepolia.etherscan.io/tx/0x3b4b03cc77eb4b605cca2f6bd0202d42b50ea2b3ea484c50bb0378bb41933c34) |
+| Site | https://krampus.exprmnts.fun (mirror: https://krampus-sack.vercel.app) |
+| Games and dares | every transaction in [docs/PROOF.md](docs/PROOF.md), generated from the contract's events; live counters on the site's [Hall of crowns](https://krampus.exprmnts.fun/#hall) |
+| Lobby keeper | [`0x4A1F8d7c1D94667A57c78358aA517484f22C48e1`](https://sepolia.etherscan.io/address/0x4A1F8d7c1D94667A57c78358aA517484f22C48e1) keeps three dares open ([`scripts/keeper.ts`](contracts/scripts/keeper.ts)); its games are marked in PROOF.md |
+| Record | [`contracts/deployments-public/sepolia.json`](contracts/deployments-public/sepolia.json); CLI logs of full games next to it |
 
-**Dare #1, played from the CLI with `DARE=2,4`** ([full log](contracts/deployments-public/sepolia-v6-duel-1.txt)). Both players drew from the same 12 elf gifts. The challenger hit the jackpot and led with 20, then reached once more and met the Krampus the house had hidden in gift 4. The rival walked into the Krampus the challenger had sealed into gift 2, stayed with 2, and won.
+**Versions.** Every version was deployed on Sepolia during the event; v1–v6 are retired and kept with their games in
+[`contracts/deployments-public/`](contracts/deployments-public/).
 
-| step | who | tx | gas | what only that player saw |
-|---|---|---|---|---|
-| newGame #1 | challenger | [`0xfff1041a…`](https://sepolia.etherscan.io/tx/0xfff1041a31c3aa3070fa4a4e10ca9a97d471c2ee1255a2fd9b51ea63184258e4) | 10.56M | 16 sealed draws; the house hides Krampus and the jackpot among the challenger's 4 gifts |
-| offerDuel #1 | challenger | [`0x2890f94a…`](https://sepolia.etherscan.io/tx/0x2890f94ae9cb8f1c9988695d7e0fd4150a70a2daae0616a4a7a9786019243741) | 1.17M | sealed dare: Krampus in the rival's gift 2, jackpot in gift 4 (2 encrypted euint8) |
-| acceptDuel → #2 | rival | [`0x47d9a973…`](https://sepolia.etherscan.io/tx/0x47d9a97317dd6b4def65b27ba5556a0eed22f5f11909b74657bb9eb78ebe5479) | 7.87M | the 12 elf-gift handles are identical; the rival's 4 gifts are fresh ciphertexts |
-| round 1 | challenger | [`0xd80d6be2…`](https://sepolia.etherscan.io/tx/0xd80d6be22f3c99899f110201c6ba9a5594d365874c8c404352554e1a9abe26c6) | 9.44M | Krampus, bell rang |
-| round 1 | rival | [`0x031f9340…`](https://sepolia.etherscan.io/tx/0x031f9340b1a4e47659644b3268b2bb0b1231b4d0a76bdb3606664207e82d387d) | 9.44M | Krampus, bell rang |
-| round 2 | challenger | [`0x0d27c30f…`](https://sepolia.etherscan.io/tx/0x0d27c30f7e4f3d29470c0cc0160f9f1f395d6c8b9c8bd81aaa0515dc6d4a5bff) | 9.36M | big gift, haul 5 |
-| round 2 | rival | [`0x52b459c6…`](https://sepolia.etherscan.io/tx/0x52b459c64f1297d84f978504d76df814c8dfc322812a02c33eb682ce473248d1) | 9.36M | the dare's Krampus in gift 2, no bell left: haul gone |
-| round 3 | challenger | [`0x74ce7b9d…`](https://sepolia.etherscan.io/tx/0x74ce7b9d5f89fedcf703e9d365288e239b7b17e915961593ae0b924564a44de7) | 9.36M | jackpot, haul 20 |
-| round 3 | rival | [`0xc8a56e2b…`](https://sepolia.etherscan.io/tx/0xc8a56e2bf13adfec3aa64e4ffa2abe700bd940bc33b3ec6ea49237e904a96ac6) | 9.36M | stays by the fire, haul 1 |
-| round 4 | challenger | [`0x4a1345ca…`](https://sepolia.etherscan.io/tx/0x4a1345caaf356e2c477d59113de2de0c46497191f0ff9a5ea214eea1dfe6e12a) | 8.28M | reaches once more into the house's hidden Krampus (gift 4): haul gone |
-| round 4 | rival | [`0xbd502a0b…`](https://sepolia.etherscan.io/tx/0xbd502a0bc90271b57a9b03f18dfe26930d50fda066710dc68954bdeb9c7cde57) | 8.28M | stays, haul 2 |
-| openSack #1 | challenger | [`0xc0f04fc0…`](https://sepolia.etherscan.io/tx/0xc0f04fc03d5d019ddb364e7c3eadc87e4af6fa64bd2c3eb046bac9d83c52809b) | 2.00M | private recap: Krampus in gift 4, jackpot in gift 3, 3rd of 4 |
-| openSack #2 (judges the duel) | rival | [`0x894d3ef4…`](https://sepolia.etherscan.io/tx/0x894d3ef458ae18fddf59609e4591b14784cfdf2bccd30a1d62d331062efc7d26) | 2.51M | private recap: Krampus in gift 2, jackpot in gift 4 (the dare) |
-| settleDuel | anyone | [`0x51113b1c…`](https://sepolia.etherscan.io/tx/0x51113b1c8343a0afd83e828e1165ff2095f64b8a104a68287657d9d702be5505) | 1.50M | public: **rival won**, +30 cUSDT; the hauls (0 and 2) stay private |
-| revealSack #1 / #2 | each player | [`0xce28b015…`](https://sepolia.etherscan.io/tx/0xce28b01536102280bc1a960648ffbf73398c77507ffcf8332258061177e06ed6) | 6.90M / 5.28M | opt-in; both replays match the chain |
+| Version | Contract | What it added |
+|---|---|---|
+| **v7 (live)** | `0x952272977B7b2D0A85b1405da0B3E4bA9cEF356F` | symmetric sealed dares (the challenger waits for the rival's seal, or cancels); no forfeit when the other side never played; a 6-hour window; 5 dare prizes a day per address; elves keep reaching while behind; exact ambush bits. Fixes the v6 review's M-1, M-2, L-1 and I-1 |
+| v6 | [`0xA991EB979262100FE12F1D9f29A101c78212eA7b`](https://sepolia.etherscan.io/address/0xA991EB979262100FE12F1D9f29A101c78212eA7b) | hiding places, one-sided sealed dares, the private recap, the story of the night; fixes for the four exploits the v5 review confirmed |
+| v5 | [`0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052`](https://sepolia.etherscan.io/address/0x5fDd1d6967de264FC61826Cc2d5F596E66B5f052) | duels on the same sealed sack, opt-in dares, the attack suite's fixes, the no-key CLI verifier, CI |
+| v4 | [`0xd3cE04d0b3C0A301430A131E715bfa50c616D50c`](https://sepolia.etherscan.io/address/0xd3cE04d0b3C0A301430A131E715bfa50c616D50c) | input proof required for every move; the paid cap counted by fill day |
+| v1–v3 | [v1](https://sepolia.etherscan.io/address/0x534E170c7ACbe555492Cb5e1eB9CF334bA576Ae6) · [v2](https://sepolia.etherscan.io/address/0xB4b758bB8E3Fd7fA055fDbb8fcC218E092F07ADa) · [v3](https://sepolia.etherscan.io/address/0x3204575456Ec1bd0d6f8183632E9746B0B80F835) | the game, the verify page, the burner and drip; the winner's payout tripled under FHE; elves aim at the encrypted leader |
 
 Measured on Sepolia (Dec 2026): one FHE transaction 8–70 s depending on load, a user decrypt 3–6 s, a public decrypt ~3 s;
 the one-off 20-value input encryption 20–40 s, done in the background before play.
 
 ## Security: we attacked it
 
-Full report in [docs/SECURITY.md](docs/SECURITY.md). The attacks are tests in [`contracts/test/Attack.ts`](contracts/test/Attack.ts),
-the v6 fixes are re-attacked in [`contracts/test/Fixes.ts`](contracts/test/Fixes.ts), and all of them run in CI.
+Full report in [docs/SECURITY.md](docs/SECURITY.md). Every attack below is a test that runs in CI.
 
-| Attack | What stops it | Test |
+| Category | What is tried | Tests |
 |---|---|---|
-| Read the sack from raw storage (`eth_getStorageAt`) | storage holds only handles; nothing but the winner is publicly decryptable before `revealSack` | `DEFENCE: raw storage only holds handles…` |
-| Learn where your Krampus and jackpot hide before the game ends | the guest is allowed on trap and treat only at `openSack`; nobody else can read them, and they become public only at `revealSack` | `the recap is private: the guest reads trap, treat, rank and ambushes only after openSack…` |
-| Pass the sack's own ciphertexts (a slot, an elf threshold, an elf haul) as your "move" so `FHE.allow(plan, guest)` hands them back | an empty proof is refused (`EmptyProof`); a real proof that doesn't contain the handle fails `FHE.fromExternal` | `DEFENCE: empty-proof injection…` |
-| Send a move as the public `asEbool(true)` handle so everyone sees it (found by our suite, **fixed in v4**) | `playRound` requires an input proof | `DEFENCE (fixed in v4): a move can't go in the clear…` |
-| Reuse game A's KMS proof to crown game B | proofs are bound to the winner handle | `DEFENCE: a KMS proof is bound to its game's winner handle` |
-| Tell who stayed from the gas used | reach and stay, and every bell plan, cost identical gas | `DEFENCE: no gas side channel…` |
-| Duel yourself from a second address: let a rival who plays first preview your paid game, or void, reveal one side and play the other with perfect information (confirmed by an independent review of v5, **fixed in v6**) | a duelled sack pays only through the dare prize, on both sides; a reveal while the partner is mid-game marks that game `tainted`, and its crown doesn't count | `FIXED J1: a duelled sack pays only through the duel…` · `FIXED J2: after a void, revealing taints the unfinished partner…` |
-| Fill many sacks, read the hauls, and open only the best ones under the daily cap (independent review, **fixed in v6**) | the paid slot is taken when the sack is filled | `FIXED J3: the daily paid slot is taken at fill…` |
-| Offer only sacks that went well, or never open a losing dare (independent review, **fixed in v6**) | a dare is sealed before round 1 (`TooLate`); a void pays the side that opened, by forfeit | `FIXED J4: a dare is sealed before round 1…` |
-| Bank finished games and open them on a later day to dodge the cap (found by our suite, **fixed in v4**) | the paid slot belongs to the day the sack was filled | `EXPLOIT (Low): the 10-paid-games cap is per address…` |
-| Accept your own dare, duel a rival's game, duel a revealed sack, seal twice, settle with a forged outcome | `OwnSack`, `DuelTaken`, `SackPublic`, `AlreadyOffered`, `FHE.checkSignatures` | `Duel.ts` guards |
-| Forge a history that the verify page accepts | the replay re-derives elf moves and checks every event, haul and both hiding places | `DEFENCE: the replay rejects forged histories…` |
-| Overflow a haul or a payout | max haul 60 < 256 (an elf with four jackpots; the guest's is at most 46, since one of its gifts is a sure Krampus); 60 × 3 cUSDT fits `euint64` | `DEFENCE: hauls cannot wrap…` |
+| ACL / privacy | read the sack, the elves, another player's haul, your own hiding places before `openSack`, the layout your dare rival sealed, raw storage | 9 |
+| Input-proof injection | contract-owned handles as a move with an empty proof, type confusion, a move as the public `true` handle, out-of-range dare values | 4 |
+| Out-of-order calls | ghost game, crown before open, open twice, play after open, seat 4, a stranger's reveal | 2 |
+| KMS proof binding | crown game B with game A's proof; settle a dare with a forged outcome | 2 |
+| Overflow | wrap a haul or a payout | 1 |
+| Gas side channel | tell reach from stay, or one bell plan from another, by gas | 1 |
+| Gas cap | a transaction over the EIP-7825 per-transaction cap | 2 |
+| Replay forgery | a forged history the verify page would accept | 6 |
+| Economic exploits | every exploit the reviewers confirmed, re-run as a test; the daily caps; an under-funded treasury | 12 |
+| Dare guards | accept your own sack, a second rival, duel a revealed sack, play a sealed sack before the accept, reveal before settling, void too early | 5 |
+| **All attack and guard tests** | (the other 16 of the 60 tests check the game rules) | **44** |
 
-Known, accepted limits (testnet): the daily cap is per address, so fresh burners get around it; the dare prize has no
-cap, so a sybil pair can farm it (the same as farming with burners); an under-funded treasury would pay an encrypted 0;
-the faucet is rate-limited per address, per IP and by a shared on-chain budget, but a determined bot can still spend it.
-Details and the reasoning in [docs/SECURITY.md](docs/SECURITY.md).
+**Fixed after independent reviews.** Blind AI review agents attacked v5 and v6 with exploit tests and a clear-text
+simulation. Each confirmed finding was fixed in the next version and re-run as a test in
+[`Fixes.ts`](contracts/test/Fixes.ts):
+
+| Found on | Finding | Fixed in |
+|---|---|---|
+| v5 | a sybil rival who played first previewed the challenger's **paid** game (H-1 a) | v6: a duelled sack pays only through the dare prize |
+| v5 | after a void, one side's reveal handed the other perfect information (H-1 b) | v6: that game is `tainted`; its crown doesn't count and it is unpaid |
+| v5 | the daily paid slot was spent at open, so a player could open only the best hauls | v6: the slot is taken at fill |
+| v5 | a dare could be offered after the result was known; a losing rival could never open | v6: sealed before round 1; a void pays the side that opened |
+| v6 | a sack opened solo was paid, then a second address accepted it and the void paid +30 by forfeit (M-1) | v7: a sealed dare waits for its rival; 5 dare prizes a day per address |
+| v6 | one dare layout dominated: dares were about 60/40 for the challenger (M-2) | v7: symmetric dares, each side seals the other's layout |
+| v6 | a stranger could accept an idle challenger's dare and collect a forfeit (L-1) | v7: no forfeit when the other side never played |
+| v6 | the recap missed about 37% of ambushes (I-1) | v7: the re-plant sets the ambush bit itself |
+
+Still open: **I-2**, one person playing both seats of a dare from two addresses knows both layouts. No contract can tell
+two addresses of one person apart; a dared sack is never paid at open, and dare prizes are capped at 5 per address per
+day. Other accepted testnet limits: the paid cap is per address, so fresh burners get around it; an under-funded
+treasury would pay an encrypted 0; the faucet is rate-limited per address, per IP and by a shared on-chain budget, but a
+determined bot can still spend it. Details and the reasoning in [docs/SECURITY.md](docs/SECURITY.md).
 
 ## How it fits the judging criteria
 
-One line per criterion, with evidence, in [JUDGE.md](JUDGE.md).
+Each criterion with its evidence is in [JUDGE.md](JUDGE.md).
 
 | Criterion | In one line |
 |---|---|
-| Gameplay & UX | Push-your-luck where your four gifts always hide a sure Krampus and a sure jackpot, so the bell and the moment you stay are real decisions; elves that hunt the leader; **sealed dares** where a real person hides your Krampus; a private recap and a story of the night; one transaction per round, no wallet popups. |
-| Confidentiality design | The game breaks if any of it is public (table above): sealed sack, hidden hiding places written obliviously, sealed dares, encrypted elf decisions, oblivious re-plant, winner-only reveal, dare hauls compared under FHE with only the outcome decrypted. |
-| Fairness | On-chain `FHE.randEuint8`, published odds (and the one small mod-12 bias stated), dares and paid slots fixed before play, KMS-verified crown and dare outcome, opt-in full replay in the browser and from a terminal with no key. |
-| Functionality | Live on Sepolia, solo games and dares played from the CLI and the browser; every transaction in [PROOF.md](docs/PROOF.md). |
-| Demo | A real-person video (link above): a live round with the bell, sealing a dare, the private recap and the story of the night. |
-| Code quality | 56 tests in CI (game rules, payouts, ACL, randomized replays, dares, hiding places, a 15-test attack suite, and the four independent-review exploits re-run against v6); one shared rules file for tests, verify page and CLI; source verified on Sourcify. |
+| Gameplay & UX | Push-your-luck where your four gifts always hide a sure Krampus and a sure jackpot, so the bell and the moment you stay are real decisions; elves that hunt the leader and chase when behind; **symmetric sealed dares** where a real person hides your Krampus while you hide theirs; a private recap and a story of the night; one transaction per round, no wallet popups. |
+| Confidentiality design | The game breaks if any of it is public (table above): sealed sack, hidden hiding places written obliviously, sealed dare layouts, encrypted elf decisions, oblivious re-plant, winner-only reveal, dare hauls compared under FHE with only the outcome decrypted. |
+| Fairness | On-chain `FHE.randEuint8`, published odds (and the one small mod-12 bias stated), dares and paid slots fixed before play, a dare where each side faces the other's layout, KMS-verified crown and dare outcome, opt-in full replay in the browser and from a terminal with no key. |
+| Functionality | Live on Sepolia v7; solo games and dares played from the CLI and the browser, and a lobby keeper so a visitor alone can play a dare; every transaction in [PROOF.md](docs/PROOF.md). |
+| Demo | A real-person video: sealing a dare both ways, a live round with the bell, the verdict on two screens, the private recap and the story of the night ([script](docs/VIDEO-SCRIPT.md)). |
+| Code quality | One contract with no owner or admin; 60 tests in CI (game rules, payouts, ACL, randomized replays, dares, hiding places, a 15-test attack suite, and every reviewer exploit re-run); one shared rules file for tests, verify page and CLI; source verified on Sourcify and Blockscout. |
 
 ## How it is built
 
 **One transaction per round.** `playRound` resolves the guest and all three elves: reach/stay, the Krampus check, the
-bell, the gift tier and value, the haul update and the oblivious re-plant into up to 3 slots ahead, plus the encrypted
-leader between the guest and the elves and the elf whisper after them. That is about 150 FHE operations, under the
-per-transaction HCU limits (20M total, 5M depth), and ~9.4M gas on Sepolia (the attack suite checks every
-function against the 16.78M per-transaction gas cap). The whole contract compiles to 18,674 bytes of runtime code,
-under the 24,576-byte limit.
+bell, the gift tier and value, the haul update and the oblivious re-plant into up to 3 slots ahead (with the ambush
+bits), plus the encrypted leader between the guest and the elves and the elf whisper after them. That is about 150 FHE
+operations, under the per-transaction HCU limits (20M total, 5M depth), and under the 16.78M per-transaction gas cap on
+Sepolia (the attack suite checks every function). The contract compiles to 19,239 bytes of runtime code, under the
+24,576-byte limit.
 
 **The move bundle: encrypt once, play four rounds.** Encrypting an input takes 8–25 s, too slow for every click. Before
 the game, the browser encrypts all 20 possible moves (each round: reach, stay, bell plans 1–3) in one proof, shuffled
@@ -289,6 +314,35 @@ silently by the burner.
 **"Your eyes only" vs "what the chain sees".** The side panel shows your values next to the ciphertext handles the chain
 holds, and every transaction is listed with a one-line note on what was and wasn't revealed.
 
+## Run it
+
+```bash
+# 1. tests (FHEVM mock, no network): 60 passing
+cd contracts && npm ci && npx hardhat test
+
+# 2. deploy your own on Sepolia and fund its treasury
+DEPLOYER_PRIVATE_KEY=0x… npx hardhat run scripts/deploy.ts --network sepolia
+
+# 3. play full solo games and a full dare from the CLI (timed proof logs in deployments-public/)
+DEPLOYER_PRIVATE_KEY=0x… GAMES=3 npx hardhat run scripts/smoke.ts --network sepolia
+DEPLOYER_PRIVATE_KEY=0x… RIVAL_PRIVATE_KEY=0x… DARE=2,4 BACK=1,3 npx hardhat run scripts/duel.ts --network sepolia
+
+# 4. keep open dares in the lobby (plays its side when someone accepts)
+KEEPER_PRIVATE_KEY=0x… npx hardhat run scripts/keeper.ts --network sepolia
+
+# 5. verify any revealed game, and rebuild docs/PROOF.md from the chain (no key)
+GAME=<id> npx hardhat run scripts/verify.ts --network sepolia
+npx hardhat run scripts/proof.ts --network sepolia
+
+# 6. the web app
+cd ../web && npm ci
+DRIP_PRIVATE_KEY=0x… NEXT_PUBLIC_SACK_ADDRESS=0x… NEXT_PUBLIC_SACK_DEPLOY_BLOCK=… npm run dev   # http://localhost:3460
+```
+
+`DARE` is where the challenger hides Krampus and the jackpot in the rival's sack, `BACK` where the rival hides them in the
+challenger's (gift numbers 1–4). CI runs the contract tests and the web build on every push to `main` and on every pull
+request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
 ## Repository
 
 ```text
@@ -296,16 +350,18 @@ contracts/
   contracts/KrampusSack.sol      the game: sack, hiding places, elves, payouts, dares, recap (one contract, no owner)
   contracts/mocks/…              ERC-7984 test token (local tests only)
   shared/replay.ts               clear-text rules replay + checkLayout: tests, verify page, CLI verifier
-  test/KrampusSack.ts            game rules, payouts, ACL, randomized replays (15)
-  test/Dare.ts                   hiding places, sealed dares, the private recap (8)
+  test/KrampusSack.ts            game rules, payouts, ACL, randomized replays (16)
+  test/Dare.ts                   hiding places, sealed dares both ways, the private recap (9)
   test/Duel.ts                   dares: same elves, encrypted head-to-head, tie coin, void, guards (12)
-  test/Fixes.ts                  the four independent-review exploits, re-run against v6 (6)
+  test/Fixes.ts                  every exploit the independent reviews confirmed on v5 and v6, re-run (8)
   test/Attack.ts                 attack suite (15)
   scripts/deploy.ts              deploy + fund the cUSDT treasury
-  scripts/smoke.ts               a full solo game on Sepolia with a timed proof log (OFFER=1 seals a dare)
-  scripts/duel.ts                a full dare on Sepolia between two wallets (DARE=trap,treat)
+  scripts/smoke.ts               full solo games on Sepolia with timed proof logs (OFFER=1 leaves open dares)
+  scripts/duel.ts                a full dare on Sepolia between two wallets (DARE=trap,treat BACK=trap,treat)
+  scripts/keeper.ts              the lobby keeper: keeps 3 dares open and plays its side when one is accepted
   scripts/verify.ts              verify any revealed game, hiding places included, no wallet or key
-  deployments-public/            every deployment and every logged game (v1–v6)
+  scripts/proof.ts               rebuild docs/PROOF.md from the contract's events, no key
+  deployments-public/            every deployment and every logged game (v1–v7)
 web/                             Next.js 16 + @zama-fhe/sdk 3.9.2 + viem
   src/lib/game.ts                the move bundle, transactions, decrypts, dares, the recap
   src/components/Game.tsx        the table, rounds, the dare picker, invites, results and the recap
@@ -315,46 +371,37 @@ web/                             Next.js 16 + @zama-fhe/sdk 3.9.2 + viem
   src/components/Hall.tsx        live counters from contract events and tallies
   src/app/api/drip               gas faucet for burners
   src/app/api/relayer            relayer proxy (from the official SDK example)
-docs/                            PROOF, VERIFY, SECURITY, video script, X thread, form answers
-JUDGE.md                         the six criteria, one line each with evidence
+docs/                            PROOF, VERIFY, SECURITY, video script, X thread, forum post, form answers
+JUDGE.md                         the six criteria with evidence
+AGENTS.md                        how to work in this repo (for people and coding agents)
+AI_USAGE.md                      how AI built Krampus Sack, and how each part was checked
 ```
 
-## Reproduce it, step by step
+## Limits
 
-```bash
-# 1. tests (FHEVM mock, no network): 56 passing in ~4 min
-cd contracts && npm ci && npx hardhat test
-
-# 2. deploy your own on Sepolia and fund its treasury
-DEPLOYER_PRIVATE_KEY=0x… npx hardhat run scripts/deploy.ts --network sepolia
-
-# 3. play a full solo game and a full dare from the CLI (timed proof logs)
-DEPLOYER_PRIVATE_KEY=0x… npx hardhat run scripts/smoke.ts --network sepolia
-DEPLOYER_PRIVATE_KEY=0x… RIVAL_PRIVATE_KEY=0x… DARE=2,4 npx hardhat run scripts/duel.ts --network sepolia
-
-# 4. verify any revealed game (no key)
-GAME=<id> npx hardhat run scripts/verify.ts --network sepolia
-
-# 5. the web app
-cd ../web && npm ci
-DRIP_PRIVATE_KEY=0x… NEXT_PUBLIC_SACK_ADDRESS=0x… NEXT_PUBLIC_SACK_DEPLOY_BLOCK=… npm run dev   # http://localhost:3460
-```
-
-## Known constraints
-
-- The elves are on-chain FHE bots, not people; the human-vs-human mode is the dare (asynchronous, same elves).
-- `revealSack` is opt-in and also publishes that game's bell plans, final haul and hiding places, which makes the payout derivable. If it is never called, only the winning seat is public.
-- A challenger knows the hiding places they sealed and, after playing, what their own seat drew. That helps the rival only if the two collude, and then the only thing at stake is the dare prize.
-- One duellist's reveal publishes the elf gifts and thresholds both games share. Together with the other player's public crowned seat and the dare outcome, an observer can narrow down the other player's moves. The other player's own hiding places stay sealed unless they reveal too.
+- The elves are on-chain FHE bots, not people; the human-vs-human mode is the dare (same elves, played at the same time
+  after the accept). The lobby keeper is a script with a simple policy, not a person.
+- A sealed dare waits for a rival: the challenger can't play until someone accepts, or until they cancel the dare.
+- `revealSack` is opt-in and also publishes that game's bell plans, final haul and hiding places, which makes the payout
+  derivable. If it is never called, only the winning seat is public.
+- One person playing both seats of a dare from two addresses knows both layouts (I-2). That can't be prevented by a
+  contract; dare prizes are capped at 5 per address per day, and a dared sack is never paid at open.
+- One duellist's reveal publishes the elf gifts and thresholds both games share. Together with the other player's public
+  crowned seat and the dare outcome, an observer can narrow down the other player's moves. The other player's own
+  hiding places stay sealed unless they reveal too.
 - A tie is public: outcomes 1 and 3 say the hauls were equal before the coin picked a winner.
-- Paid games are capped per address, and burners are free, so the cap is a speed bump on testnet, not sybil resistance. The dare prize is not capped at all. A mainnet version would use stakes (below).
+- Paid games are capped per address, and burners are free, so the cap is a speed bump on testnet, not sybil resistance.
+  A mainnet version would use stakes (below).
 - The burner key sits in `localStorage` (the site sends `X-Frame-Options: DENY`); treat it as a testnet toy wallet.
 
 ## Roadmap to mainnet
 
-- **Staked dares:** both players escrow cUSDT with `confidentialTransferFrom`; the winner takes the pot. Collusion and sybils then net zero, and the house prize goes away.
-- **Seasons:** a weekly sealed sack everyone can duel, with an encrypted running best (`FHE.max`) and only the champion revealed.
-- **Real treasury accounting:** a public liability counter against the funded amount, so an empty treasury is reported without leaking any payout.
+- **Staked dares:** both players escrow cUSDT with `confidentialTransferFrom`; the winner takes the pot. Collusion and
+  sybils then net zero, and the house prize goes away.
+- **Seasons:** a weekly sealed sack everyone can duel, with an encrypted running best (`FHE.max`) and only the champion
+  revealed.
+- **Real treasury accounting:** a public liability counter against the funded amount, so an empty treasury is reported
+  without leaking any payout.
 
 ## Hackathon notes
 
@@ -362,7 +409,13 @@ Built for the Zama Developer Program Mainnet Season 5, "Confidential Gaming", 11
 - v1 (11 Dec): the game, verify page, burner + drip, move bundle.
 - v2–v3 (15 Dec): the winner's payout tripled under FHE; elves aim Krampus at the encrypted leader; reveal publishes thresholds and hauls; Sourcify verification; faucet fix.
 - v4–v5 (15 Dec): duels on the same sealed sack; the attack suite and its fixes (input proof required, cap by fill day, rival paid only through the duel); the no-key CLI verifier; CI; Hall of crowns.
-- v6 (15 Dec): hiding places (a sure Krampus and a sure jackpot among the guest's gifts, written obliviously); sealed dares; the private recap; the story of the night on the verify page; fixes for the four weaknesses an independent review confirmed on v5.
+- v6 (15 Dec): hiding places (a sure Krampus and a sure jackpot among the guest's gifts, written obliviously); sealed dares; the private recap; the story of the night; fixes for the four weaknesses an independent review confirmed on v5.
+- v7 (15 Dec): symmetric sealed dares; elves that chase when behind; exact ambush bits; the dare prize cap; the lobby keeper; fixes for the v6 review's M-1, M-2, L-1 and I-1.
+
+## AI usage
+
+Krampus Sack was built by Nikhil P N working with an AI coding agent (Claude Code). What the agent wrote, what the human
+decided, how each part was checked and where the agent was wrong are in [AI_USAGE.md](AI_USAGE.md).
 
 ## License
 
