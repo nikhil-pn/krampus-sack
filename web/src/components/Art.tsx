@@ -276,9 +276,10 @@ export function Sleigh({ size = 120, className }: P) {
     <svg width={size} height={(size * 76) / 120} viewBox="0 0 120 76" className={className} aria-hidden>
       <path d="M12 66h82c12 0 17-9 11-17" stroke={G.gold} strokeWidth="3.2" fill="none" strokeLinecap="round" />
       <path d="M34 66V54M78 66V54" stroke="#ffb84d" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M36 38c-5-11 1-25 12-25s17 14 12 25z" fill={G.peach} />
-      <path d="M44 13.5l4-7 4 7z" fill="#f0c6c0" />
-      <path d="M43 15.5c3 1.5 7 1.5 10 0" stroke="#ffb84d" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      <path d="M32 39c-7-8-4-21 6-24 3-1 6-1 8-2.5 2 1.5 5 1.5 8 2.5 10 3 13 16 6 24z" fill={G.cream} />
+      <path d="M41 6.5c3 2 7 2 10 0l-2 7.5h-6z" fill="#f0c6c0" />
+      <path d="M42 14c2.5 1 5.5 1 8 0" stroke="#ffb84d" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      <path d="M36 22c-2 5-2 10 0 15" stroke="#fff" strokeOpacity=".6" strokeWidth="2" fill="none" strokeLinecap="round" />
       <path d="M18 54V27c0-7 8-9 12-3l6 14h37c8 0 12-7 14-18 9 5 13 19 6 28-2 4-6 6-10 6z" fill={G.red} />
       <path d="M18 54V27c0-7 8-9 12-3l2 5c-4-3-9-1-9 4v21z" fill="#fff" opacity=".2" />
       <path d="M22 47h60" stroke={G.gold} strokeWidth="2.4" strokeLinecap="round" />

@@ -93,8 +93,8 @@ export function HeroScene() {
           <path d="M0 492c196-50 416-22 640 10 226 32 470-32 800 6V600H0z" fill="url(#hs-front)" />
         </svg>
         <Lights lights={HERO_LIGHTS} className="lights" />
-        <div className="sleigh"><Sleigh size={112} /></div>
       </div>
+      <div className="sleigh"><Sleigh size={112} /></div>
     </div>
   );
 }
@@ -110,9 +110,9 @@ export function Night() {
       <svg className="night-hills" viewBox="0 0 1440 300" preserveAspectRatio="none" focusable="false">
         <defs>
           <linearGradient id="nh-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3f5ea8" /><stop offset="1" stopColor="#34508f" /></linearGradient>
-          <linearGradient id="nh-mid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5a5a9c" /><stop offset="1" stopColor="#3d4687" /></linearGradient>
-          <linearGradient id="nh-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#524f8c" /><stop offset="1" stopColor="#2f3a78" /></linearGradient>
-          <linearGradient id="nh-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d9b3c9" stopOpacity=".3" /><stop offset=".5" stopColor="#d9b3c9" stopOpacity="0" /></linearGradient>
+          <linearGradient id="nh-mid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#50528f" /><stop offset="1" stopColor="#394181" /></linearGradient>
+          <linearGradient id="nh-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#494a86" /><stop offset="1" stopColor="#2b3571" /></linearGradient>
+          <linearGradient id="nh-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d9b3c9" stopOpacity=".2" /><stop offset=".5" stopColor="#d9b3c9" stopOpacity="0" /></linearGradient>
         </defs>
         <path d="M0 128c170-52 330-58 490-14 150 42 262 58 410 28 180-36 340-88 540-40V300H0z" fill="url(#nh-far)" />
         <path d="M0 96C90 60 180 52 262 76c132 38 226 122 380 136 130 12 240-30 360-52 150-28 300-8 438 44V300H0z" fill="url(#nh-mid)" />
