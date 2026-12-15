@@ -136,6 +136,9 @@ table.t tbody tr:last-child td { border-bottom: 0; }
 .notice p + p { margin-top: 6px; }
 .notice b { color: #fff; }
 .notice .mono { word-break: break-all; }
+.footnav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.footnav a { color: #fff; font-size: 13.5px; font-weight: 500; padding: 6px 0; }
+.footnav a:hover { color: var(--gold); }
 
 /* ------------------------------------------------------------------ header */
 .topbar-shell { position: sticky; top: 0; z-index: 50; padding: max(12px, env(safe-area-inset-top)) 20px 12px; pointer-events: none; }
@@ -228,7 +231,8 @@ table.t tbody tr:last-child td { border-bottom: 0; }
 .table-section { margin-top: -34px; position: relative; }
 .section { margin: 64px 0; }
 .section h2 { font-size: clamp(36px, 4.4vw, 56px); margin-bottom: 18px; }
-.section > p.muted { max-width: 720px; margin: -6px 0 18px; color: #e9eefa; }
+.section > p.muted { max-width: 720px; margin: 14px 0 0; color: #e9eefa; }
+.section > h2 + p.muted { margin: -6px 0 18px; }
 .page-head { margin-top: 28px; }
 .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .cols.two { grid-template-columns: repeat(2, 1fr); }

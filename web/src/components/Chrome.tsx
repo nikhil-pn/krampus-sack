@@ -24,6 +24,12 @@ export function Topbar() {
 export function Footer() {
   return (
     <footer className="notice">
+      <nav className="footnav" aria-label="Site">
+        <Link href="/#how">How to play</Link>
+        <Link href="/#why">Why encrypted</Link>
+        <Link href="/verify">Verify a sack</Link>
+        <a href="https://github.com/nikhil-pn/krampus-sack" target="_blank" rel="noreferrer">Code</a>
+      </nav>
       <p><b>This project is not audited, endorsed or operated by Zama. Use at your own risk.</b></p>
       <p>
         Hackathon entry, Sepolia testnet only. Prizes are test cUSDT (cUSDTMock, ERC-7984) with no value. Built on the
