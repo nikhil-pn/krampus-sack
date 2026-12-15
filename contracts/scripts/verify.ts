@@ -4,7 +4,7 @@
 import { ethers, fhevm, network } from "hardhat";
 import { publicDecryptRetry } from "./retry";
 import fs from "fs";
-import { replay, EVENT_NAMES } from "../shared/replay";
+import { checkLayout, replay, EVENT_NAMES } from "../shared/replay";
 
 const SEAT = ["Guest", "Holly", "Tinsel", "Grub"];
 const STATUS = ["none", "playing", "opened", "crowned"];
@@ -30,7 +30,9 @@ async function main() {
 
   const [o, e, p] = await sack.historyHandles(id);
   const [th, hl] = await sack.seatHandles(id);
-  const all = [...o, ...e, ...p, th[1], th[2], th[3], ...hl];
+  let layoutH: string[] = [];
+  try { const [t, j] = await sack.recapHandles(id); layoutH = [t, j]; } catch { /* contract before hiding places (v1–v5) */ }
+  const all = [...o, ...e, ...p, th[1], th[2], th[3], ...hl, ...layoutH];
   const clear: number[] = [];
   for (let i = 0; i < all.length; i += 16) {
     const res = await publicDecryptRetry(fhevm, all.slice(i, i + 16));
@@ -48,7 +50,14 @@ async function main() {
   console.log(`\nelf stop thresholds: Holly ${thresholds[1]}, Tinsel ${thresholds[2]}, Grub ${thresholds[3]}`);
   console.log(`final hauls (contract): ${hauls.join(" / ")}; replayed: ${rep.hauls.join(" / ")}`);
   console.log(`winner (replayed): ${SEAT[rep.winner]}; crowned on-chain: ${SEAT[Number(winnerSeat)]}`);
-  const fair = rep.ok && rep.winner === Number(winnerSeat);
+  let layoutOk = true;
+  if (layoutH.length) {
+    const [trap, treat] = clear.slice(55, 57);
+    layoutOk = checkLayout(origin, trap, treat);
+    const by = (await sack.challengeOf(id)) > 0n ? "the challenger (a sealed dare)" : "the house (FHE random)";
+    console.log(`hiding places, chosen by ${by}: Krampus in the guest's gift ${trap + 1}, jackpot in gift ${treat + 1}: ${layoutOk ? "ok (draws 0 and 15)" : "MISMATCH"}`);
+  }
+  const fair = rep.ok && rep.winner === Number(winnerSeat) && layoutOk;
   console.log(`\nverdict: ${fair ? "FAIR: every draw, elf move, bell plan and haul matches the published rules" : "NOT FAIR: see mismatches above"}`);
   if (!fair) process.exitCode = 1;
 }

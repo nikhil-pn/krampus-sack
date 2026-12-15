@@ -2,7 +2,8 @@
 // Run: DEPLOYER_PRIVATE_KEY=... npx hardhat run scripts/smoke.ts --network sepolia
 // Options: GAMES=3 (how many), MOVES="r1,r2,r3,s;r2,s,s,s" (one list per game, cycled; rN = reach with the bell
 // planned on elf N, s = stay), REVEAL=0 to keep the games sealed, TAG=v5 for the log file name,
-// OFFER=1 to offer each sack as a duel right after filling it (an open "dare" anyone can accept; implies REVEAL=0).
+// OFFER=1 to seal each sack as a dare right after filling it (an open dare anyone can accept; implies REVEAL=0).
+// The hiding places for the rival's copy are random per game unless DARE="trap,treat" (gift numbers 1..4) is set.
 import { ethers, fhevm, network } from "hardhat";
 import { publicDecryptRetry } from "./retry";
 import { FhevmType } from "@fhevm/hardhat-plugin";
@@ -40,8 +41,13 @@ async function playOne(reachPlan: [boolean, number][]) {
   lap(`newGame #${id} tx ${rc.hash} gas ${rc.gasUsed}`);
   const offer = process.env.OFFER === "1";
   if (offer) {
-    rc = await (await sack.offerDuel(id)).wait();
-    lap(`offerDuel #${id} (an open dare) tx ${rc.hash} gas ${rc.gasUsed}`);
+    const pick = (process.env.DARE || "").split(",").map((x) => Number(x) - 1);
+    const trap = pick.length === 2 && pick.every((x) => x >= 0 && x < 4) ? pick[0] : Math.floor(Math.random() * 4);
+    let treat = pick.length === 2 && pick.every((x) => x >= 0 && x < 4) ? pick[1] : Math.floor(Math.random() * 4);
+    if (treat === trap) treat = (trap + 1) % 4;
+    const encD = await fhevm.createEncryptedInput(addr, me.address).add8(trap).add8(treat).encrypt();
+    rc = await (await sack.offerDuel(id, encD.handles[0], encD.handles[1], encD.inputProof)).wait();
+    lap(`offerDuel #${id}: sealed dare (Krampus in the rival's gift ${trap + 1}, jackpot in gift ${treat + 1}; encrypted) tx ${rc.hash} gas ${rc.gasUsed}`);
   }
   for (let r = 0; r < 4; r++) {
     const [reach, plan] = reachPlan[r];

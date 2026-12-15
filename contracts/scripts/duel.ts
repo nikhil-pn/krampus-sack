@@ -35,14 +35,16 @@ async function main() {
   let rc = await (await sack.connect(alice).newGame()).wait();
   const a = await sack.lastGameOf(alice.address);
   lap(`challenger ${alice.address} newGame #${a} tx ${rc.hash} gas ${rc.gasUsed}`);
-  rc = await (await sack.connect(alice).offerDuel(a)).wait();
-  lap(`challenger offerDuel(#${a}) tx ${rc.hash} gas ${rc.gasUsed}`);
+  const [trap, treat] = (process.env.DARE || "2,1").split(",").map((x) => Number(x) - 1); // gift numbers 1..4
+  const encD = await fhevm.createEncryptedInput(addr, alice.address).add8(trap).add8(treat).encrypt();
+  rc = await (await sack.connect(alice).offerDuel(a, encD.handles[0], encD.handles[1], encD.inputProof)).wait();
+  lap(`challenger seals the dare on #${a}: Krampus in the rival's gift ${trap + 1}, jackpot in gift ${treat + 1} (2 encrypted euint8, one proof) tx ${rc.hash} gas ${rc.gasUsed}`);
   rc = await (await sack.connect(bob).acceptDuel(a)).wait();
   const b = await sack.lastGameOf(bob.address);
   lap(`rival ${bob.address} acceptDuel(#${a}) -> game #${b} tx ${rc.hash} gas ${rc.gasUsed}`);
   const [oa] = await sack.historyHandles(a);
   const [ob] = await sack.historyHandles(b);
-  lap(`same sealed sack: ${oa.every((h: string, i: number) => h === ob[i]) ? "all 16 draw handles identical" : "MISMATCH"}`);
+  lap(`same elves: ${oa.every((h: string, i: number) => (i % 4 === 0 ? h !== ob[i] : h === ob[i])) ? "the 12 elf draw handles are identical; the rival's 4 gifts are fresh ciphertexts with the sealed hiding places" : "MISMATCH"}`);
 
   // interleave the two players' rounds
   for (let r = 0; r < 4; r++) {
@@ -68,6 +70,9 @@ async function main() {
     const seat = Number(Object.values(pub.clearValues)[0]);
     rc = await (await sack.crown(id, seat, pub.decryptionProof)).wait();
     lap(`${name} crown #${id}: seat ${seat} ${seat === 0 ? "(beat the elves)" : "(an elf won)"} tx ${rc.hash}`);
+    const [t, j, rk, am] = await sack.recapHandles(id);
+    const [vt, vj, vr, va] = [await d8(who, t), await d8(who, j), await d8(who, rk), await d8(who, am)];
+    lap(`${name}'s private recap (decrypted by ${name} only): Krampus was in gift ${vt + 1}, the jackpot in gift ${vj + 1}${name === "rival" ? " (the challenger's sealed places)" : " (house places)"}; place ${vr} of 4; ambushed rounds ${[0, 1, 2, 3].filter((r) => va & (1 << r)).map((r) => r + 1).join(",") || "none"}`);
   }
   const [, state, , result] = await sack.duelInfo(a);
   lap(`duel state after both opens: ${["open", "live", "judged", "settled"][Number(state)]}, result handle ${result}`);
