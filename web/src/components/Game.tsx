@@ -133,6 +133,8 @@ export default function Game() {
   const [duel, setDuel] = useState<G.DuelView | null>(null);
   const [rivalInfo, setRivalInfo] = useState<G.GameInfo | null>(null);
   const [pastDuel, setPastDuel] = useState<G.DuelView | null>(null);
+  /** Your last sack after a reload when it is crowned but not revealed yet: it can still be revealed from the lobby. */
+  const [lastSack, setLastSack] = useState<{ id: bigint; duelOpen: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
   const [offering, setOffering] = useState<"" | "encrypting" | "sealing">("");
   const [dare, setDare] = useState<G.Layout>(randomLayout);
@@ -224,6 +226,9 @@ export default function Game() {
           }
           const d = await G.readDuel(b, last);
           if (d.rivalId > 0n) setPastDuel(d);
+          // revealSack: only the guest, only once crowned, and not while the duel is live or judged.
+          if (gi.status === 3 && !gi.sackRevealed && gi.guest.toLowerCase() === b.account.address.toLowerCase())
+            setLastSack({ id: last, duelOpen: d.rivalId > 0n && (d.state === 1 || d.state === 2) });
         }
         setPhase("lobby");
       } catch (e: any) {
@@ -333,14 +338,15 @@ export default function Game() {
     } catch (e) { fail(e, "crowning"); }
   }
 
-  async function onReveal() {
-    if (!burner || id === null || revealing) return;
+  async function onReveal(gid: bigint | null = id) {
+    if (!burner || gid === null || revealing) return;
+    const back: Phase = phase === "lobby" ? "lobby" : "done";
     setErr(""); setWaitStart(Date.now()); setRevealing(true);
     try {
-      const hash = await G.revealSack(burner, id);
-      addTx(id, { label: "Reveal the whole sack", hash, note: "You chose to make the full history public so anyone can replay it." });
-      window.location.href = `/verify/${id}`;
-    } catch (e) { setRevealing(false); fail(e, "done"); }
+      const hash = await G.revealSack(burner, gid);
+      addTx(gid, { label: "Reveal the whole sack", hash, note: "You chose to make the full history public so anyone can replay it." });
+      window.location.href = `/verify/${gid}`;
+    } catch (e) { setRevealing(false); fail(e, back); }
   }
 
   async function onSettleDuel(d: G.DuelView) {
@@ -542,6 +548,12 @@ export default function Game() {
             {!invite?.ok && <OpenDares me={burner?.account.address} onAccept={(cid) => pickDare(cid)} disabled={!burner} />}
             {pastDuel && (
               <p className="small">Your last sack is in a duel ({pastDuel.state === 3 ? "settled" : pastDuel.state === 4 ? "voided" : pastDuel.state === 2 ? "judged, waiting to be settled" : "still being played"}). <Link href={`/duel/${pastDuel.challengeId}`}>Open the duel</Link></p>
+            )}
+            {lastSack && (
+              <div className="card last-sack">
+                <p className="small" style={{ margin: "0 0 10px" }}>Your last sack, <Link href={`/verify/${lastSack.id}`}>#{lastSack.id.toString()}</Link>, is crowned and not revealed yet. {lastSack.duelOpen ? "Revealing it unlocks once its dare is settled." : "Revealing is optional: it publishes every draw, move and bell plan so anyone can replay it."}</p>
+                <button className="btn ghost" onClick={() => onReveal(lastSack.id)} disabled={lastSack.duelOpen || revealing || !burner}>{revealing ? `Publishing the history… ${secs}s` : "Reveal and verify this sack"}</button>
+              </div>
             )}
             <div className="row wrapflex">
               <button className={`btn big ${invite?.ok ? "ghost" : ""}`} onClick={() => onStart()} disabled={!burner}>Fill a new sack</button>
@@ -749,7 +761,7 @@ export default function Game() {
             )}
             <div className="row wrapflex" style={{ justifyContent: "center", marginTop: 10 }}>
               <button className="btn" onClick={() => onStart()}>Fill a new sack</button>
-              <button className="btn ghost" onClick={onReveal} disabled={duelOpen || revealing} title={duelOpen ? "Locked until the duel is settled" : undefined}>{revealing ? `Publishing the history… ${secs}s` : "Reveal and verify this sack"}</button>
+              <button className="btn ghost" onClick={() => onReveal()} disabled={duelOpen || revealing} title={duelOpen ? "Locked until the duel is settled" : undefined}>{revealing ? `Publishing the history… ${secs}s` : "Reveal and verify this sack"}</button>
             </div>
             <p className="tiny muted" style={{ marginTop: 10 }}>{duelOpen ? "Revealing is locked until the dare is settled: you both played these elves and elf gifts, so they stay sealed until then." : "Revealing is optional. It publishes every draw, move and bell plan of this game so anyone can replay it."}</p>
           </div>

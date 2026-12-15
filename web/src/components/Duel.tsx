@@ -10,7 +10,7 @@ import { Lock } from "./Art";
 
 const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
 
-function Side({ label, id, info, won, waiting }: { label: string; id: bigint; info: G.GameInfo | null; won: boolean | null; waiting?: boolean }) {
+function Side({ label, id, info, won, waiting, reveal }: { label: string; id: bigint; info: G.GameInfo | null; won: boolean | null; waiting?: boolean; reveal?: React.ReactNode }) {
   return (
     <div className={`card ${won ? "duel-invite" : ""}`}>
       <div className="row between"><b>{label}</b>{won && <span className="badge">winner</span>}</div>
@@ -23,6 +23,7 @@ function Side({ label, id, info, won, waiting }: { label: string; id: bigint; in
         </div>
       ) : <p className="muted small">…</p>}
       {info?.sackRevealed && <Link className="small" href={`/verify/${id}`}>Verify this sack</Link>}
+      {reveal}
     </div>
   );
 }
@@ -35,6 +36,10 @@ export default function Duel({ id }: { id: string }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
   const [tx, setTx] = useState("");
+  const [revealing, setRevealing] = useState<bigint | null>(null);
+  const [now, setNow] = useState(0);
+  const [revealStart, setRevealStart] = useState(0);
+  useEffect(() => { if (revealing === null) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [revealing]);
 
   const load = useCallback(async (burner: Burner) => {
     const dv = await G.readDuel(burner, BigInt(id));
@@ -63,6 +68,25 @@ export default function Duel({ id }: { id: string }) {
     setBusy("");
   }
 
+  // Same rule as the contract's revealSack: your own sack, crowned, not revealed, and the duel not live or judged.
+  async function reveal(gid: bigint) {
+    if (!b || revealing !== null) return;
+    setErr(""); setRevealing(gid); setRevealStart(Date.now()); setNow(Date.now());
+    try {
+      await G.ensureFunds(b);
+      await G.revealSack(b, gid);
+      window.location.href = `/verify/${gid}`;
+    } catch (e: any) { setErr(e?.shortMessage || e?.message || String(e)); setRevealing(null); }
+  }
+  const me = b?.account.address.toLowerCase();
+  const duelOpen = !!d && d.rivalId > 0n && (d.state === 1 || d.state === 2);
+  const revealBtn = (gid: bigint, gi: G.GameInfo | null) => !gi || !me || gi.guest.toLowerCase() !== me || gi.status !== 3 || gi.sackRevealed ? null : (
+    <div style={{ marginTop: 10 }}>
+      <button className="btn ghost" onClick={() => reveal(gid)} disabled={duelOpen || revealing !== null}>{revealing === gid ? `Publishing the history… ${Math.max(0, Math.round((now - revealStart) / 1000))}s` : "Reveal and verify this sack"}</button>
+      <p className="tiny muted" style={{ margin: "6px 0 0" }}>{duelOpen ? "This is your sack. Revealing unlocks once the dare is settled." : "This is your sack. Revealing is optional: it publishes every draw, move and bell plan so anyone can replay it."}</p>
+    </div>
+  );
+
   const settled = d?.state === 3;
   const winner = settled && d ? (challengerWon(d.outcome) ? "challenger" : "rival") : null;
   const tie = settled && d ? wasTie(d.outcome) : false;
@@ -73,9 +97,9 @@ export default function Duel({ id }: { id: string }) {
       {!d ? <div className="wait"><div className="spinner" />Reading the duel from Sepolia…</div> : ci?.status === 0 ? <p>No such sack.</p> : (
         <>
           <div className="duelboard">
-            <Side label="Challenger" id={d.challengeId} info={ci} won={winner === null ? null : winner === "challenger"} waiting={G.isWaiting(d)} />
+            <Side label="Challenger" id={d.challengeId} info={ci} won={winner === null ? null : winner === "challenger"} waiting={G.isWaiting(d)} reveal={revealBtn(d.challengeId, ci)} />
             <div className="vs">vs</div>
-            {d.rivalId > 0n ? <Side label="Rival" id={d.rivalId} info={ri} won={winner === null ? null : winner === "rival"} /> : (
+            {d.rivalId > 0n ? <Side label="Rival" id={d.rivalId} info={ri} won={winner === null ? null : winner === "rival"} reveal={revealBtn(d.rivalId, ri)} /> : (
               <div className="card">
                 <b>Rival</b>
                 <h3 style={{ marginTop: 6 }}>Open seat</h3>
