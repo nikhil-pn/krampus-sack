@@ -63,7 +63,9 @@ async function main() {
       return "busy";
     }
     if (status === 1 && round === 4) {
-      const rc = await (await sack.openSack(id)).wait();
+      // headroom: if the rival opens first, this open also judges the dare (~0.5M gas more than the estimate)
+      const est = await sack.openSack.estimateGas(id);
+      const rc = await (await sack.openSack(id, { gasLimit: est + 800_000n })).wait();
       log(`dare #${id}: openSack tx ${rc.hash}`);
       return "busy";
     }
